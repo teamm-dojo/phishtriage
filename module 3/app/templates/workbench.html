@@ -1,0 +1,460 @@
+{% extends "base.html" %}
+{% block title %}PhishTriage Workbench — Email Threat Analyzer{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/staggered-menu.css') }}">
+<style>
+  body {
+    background: radial-gradient(circle at 50% 0%, #172554 0%, #090d16 65%, #050810 100%);
+    min-height: 100vh;
+  }
+
+  .workbench-nav {
+    background: rgba(11, 18, 32, 0.85);
+    border-bottom: 1px solid rgba(51, 65, 85, 0.6);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    padding: 14px 0;
+    margin-bottom: 28px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .workbench-nav-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .nav-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .back-home-link {
+    color: #94a3b8;
+    text-decoration: none;
+    font-size: 0.88rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    transition: all 0.2s ease;
+  }
+
+  .back-home-link:hover {
+    color: #38bdf8;
+    border-color: rgba(56, 189, 248, 0.4);
+    background: rgba(56, 189, 248, 0.08);
+  }
+
+  .workbench-card {
+    background: rgba(15, 23, 42, 0.88);
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    border-radius: 12px;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 16px 36px -12px rgba(0, 0, 0, 0.65);
+    margin-bottom: 24px;
+    padding: 24px;
+  }
+
+  .pulse-dot-green {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #22c55e;
+    box-shadow: 0 0 8px #22c55e;
+    display: inline-block;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Staggered Menu Mount -->
+<div id="staggered-menu-mount"></div>
+
+<!-- Top Navigation Bar -->
+<header class="workbench-nav">
+  <div class="container workbench-nav-inner">
+    <div class="nav-left">
+      <a href="/" class="back-home-link" title="Return to Landing Page">
+        <i class="bi bi-arrow-left"></i>
+        <span>Home</span>
+      </a>
+      <div class="brand">
+        <span class="brand-badge">PT</span>
+        <div>
+          <h1>PhishTriage Workbench</h1>
+          <p class="subtitle">Modules 02&ndash;03 &middot; Email Parser &amp; Persistent Case Management</p>
+        </div>
+      </div>
+    </div>
+    <div class="d-flex align-items-center gap-3">
+      <div class="status-pill" id="health-status" title="Backend status">Checking API...</div>
+    </div>
+  </div>
+</header>
+
+<main class="container mb-5">
+  <!-- Upload / Paste Form Card -->
+  <section class="workbench-card upload-card">
+    <div class="card-header">
+      <h2>Analyze Email</h2>
+      <button type="button" class="btn btn-secondary btn-sm" id="load-sample-btn">
+        Load Sample Email
+      </button>
+    </div>
+
+    <form id="parse-form" method="POST" action="/workbench" enctype="multipart/form-data">
+      <div class="dropzone" id="dropzone">
+        <input type="file" id="email-file" name="file" accept=".eml,.txt,message/rfc822" hidden>
+        <div class="dropzone-content">
+          <p class="dropzone-title">Drag &amp; drop an <code>.eml</code> file here, or <button type="button" class="link-btn" id="browse-btn">browse</button></p>
+          <p class="dropzone-meta" id="selected-file-label">No file selected (supports RFC 5322 .eml / raw text up to 16 MB)</p>
+        </div>
+      </div>
+
+      <div class="divider"><span>OR PASTE RAW RFC 5322 SOURCE</span></div>
+
+      <textarea
+        id="raw-email"
+        name="raw_email"
+        rows="8"
+        placeholder="Received: from ...&#10;From: sender@example.com&#10;Subject: ...&#10;&#10;Email body..."
+      >{{ raw_email }}</textarea>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" id="submit-btn">Parse Email</button>
+        <button type="button" class="btn btn-ghost" id="clear-btn">Clear</button>
+      </div>
+    </form>
+
+    <div id="error-banner" class="alert alert-error {% if not error %}hidden{% endif %}" role="alert">
+      {{ error or '' }}
+    </div>
+  </section>
+
+  <!-- Results Section -->
+  <section id="results-section" class="{% if not result %}hidden{% endif %}">
+    <!-- Save as Case Bar -->
+    <section class="workbench-card save-case-card" id="save-case-card">
+      <div class="card-header">
+        <h2>Save Parsed Email as Case</h2>
+        <span class="meta-note">Persists metadata, parser findings &amp; SHA-256 fingerprint (no raw bytes or attachment binaries)</span>
+      </div>
+      <div class="case-toolbar">
+        <input type="text" id="save-case-title" class="form-control-pt" maxlength="256" placeholder="Optional case title (defaults to email subject)" />
+        <select id="save-case-priority" class="form-control-pt form-control-narrow" aria-label="Case priority">
+          <option value="LOW">Priority: LOW</option>
+          <option value="MEDIUM" selected>Priority: MEDIUM</option>
+          <option value="HIGH">Priority: HIGH</option>
+          <option value="CRITICAL">Priority: CRITICAL</option>
+        </select>
+        <input type="text" id="save-case-actor" class="form-control-pt form-control-narrow" maxlength="100" placeholder="Analyst label (optional)" />
+        <button type="button" class="btn btn-primary" id="save-case-btn">Save as Case</button>
+      </div>
+      <div id="save-case-feedback" class="alert hidden" role="status"></div>
+    </section>
+
+    <!-- Summary Cards -->
+    <div class="summary-grid" id="summary-grid"></div>
+
+    <!-- Anomalies / Alerts -->
+    <section class="workbench-card hidden" id="alerts-card">
+      <div class="card-header">
+        <h2>Detected Header &amp; Relay Signals</h2>
+      </div>
+      <div id="alerts-list" class="badge-list"></div>
+    </section>
+
+    <!-- Headers & Metadata -->
+    <section class="workbench-card">
+      <div class="card-header">
+        <h2>Header Metadata</h2>
+        <button type="button" class="btn btn-secondary btn-sm" id="toggle-raw-headers">
+          Show All Unfolded Headers
+        </button>
+      </div>
+      <div class="kv-grid" id="headers-meta"></div>
+      <div class="table-wrap hidden" id="unfolded-headers-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Header</th>
+              <th>Unfolded Value(s)</th>
+            </tr>
+          </thead>
+          <tbody id="unfolded-headers-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Received-Hop Delivery Path -->
+    <section class="workbench-card">
+      <div class="card-header">
+        <h2>Delivery Path (Origin &rarr; Recipient)</h2>
+        <span class="meta-note" id="transit-summary"></span>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Hop</th>
+              <th>From Host / IP</th>
+              <th>HELO</th>
+              <th>By Host</th>
+              <th>Protocol</th>
+              <th>Timestamp (UTC)</th>
+              <th>Delay</th>
+            </tr>
+          </thead>
+          <tbody id="hops-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- MIME Body -->
+    <section class="workbench-card">
+      <div class="card-header">
+        <h2>MIME Body Content</h2>
+        <div class="tab-group" role="tablist">
+          <button type="button" class="tab-btn active" data-tab="plain">Plain Text</button>
+          <button type="button" class="tab-btn" data-tab="html-source">HTML Source</button>
+          <button type="button" class="tab-btn" data-tab="html-preview">Sandboxed Preview</button>
+        </div>
+      </div>
+      <div id="body-plain-panel" class="tab-panel">
+        <pre class="code-box" id="body-plain"></pre>
+      </div>
+      <div id="body-html-source-panel" class="tab-panel hidden">
+        <pre class="code-box" id="body-html-source"></pre>
+      </div>
+      <div id="body-html-preview-panel" class="tab-panel hidden">
+        <iframe id="body-html-frame" sandbox="" title="Sandboxed HTML email preview"></iframe>
+      </div>
+    </section>
+
+    <!-- Attachments -->
+    <section class="workbench-card">
+      <div class="card-header">
+        <h2>Attachments &amp; Embedded Parts</h2>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Filename</th>
+              <th>Content-Type</th>
+              <th>Disposition</th>
+              <th>Size</th>
+              <th>SHA-256</th>
+              <th>MD5</th>
+            </tr>
+          </thead>
+          <tbody id="attachments-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </section>
+
+  <!-- Case Management Section (Module 03) -->
+  <section class="workbench-card" id="case-history-section">
+    <div class="card-header">
+      <h2>Case History</h2>
+      <button type="button" class="btn btn-secondary btn-sm" id="refresh-cases-btn">Refresh</button>
+    </div>
+
+    <div class="case-toolbar">
+      <input
+        type="search"
+        id="case-search-input"
+        class="form-control-pt"
+        maxlength="200"
+        placeholder="Search case ref, subject, sender, recipient, message ID, or SHA-256..."
+      />
+      <select id="case-status-filter" class="form-control-pt form-control-narrow" aria-label="Filter by status">
+        <option value="">All Statuses</option>
+        <option value="NEW">NEW</option>
+        <option value="IN_PROGRESS">IN_PROGRESS</option>
+        <option value="UNDER_REVIEW">UNDER_REVIEW</option>
+        <option value="ESCALATED">ESCALATED</option>
+        <option value="CLOSED">CLOSED</option>
+      </select>
+      <select id="case-archived-filter" class="form-control-pt form-control-narrow" aria-label="Filter by archive state">
+        <option value="false" selected>Active Cases</option>
+        <option value="true">Archived Cases</option>
+        <option value="all">Active &amp; Archived</option>
+      </select>
+      <button type="button" class="btn btn-primary btn-sm" id="case-search-btn">Search</button>
+    </div>
+
+    <div id="cases-error-banner" class="alert alert-error hidden" role="alert"></div>
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Case Ref</th>
+            <th>Subject</th>
+            <th>Sender</th>
+            <th>Priority</th>
+            <th>Created (UTC)</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="cases-table-body">
+          <tr>
+            <td colspan="7" class="meta-note">Loading cases...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pagination-bar">
+      <span class="meta-note" id="cases-pagination-info"></span>
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-secondary btn-sm" id="cases-prev-btn" disabled>Previous</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="cases-next-btn" disabled>Next</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Selected Case Detail Panel -->
+  <section class="workbench-card hidden" id="case-detail-section">
+    <div class="card-header">
+      <div>
+        <h2 id="case-detail-title">Case Detail</h2>
+        <span class="meta-note mono" id="case-detail-ref"></span>
+      </div>
+      <div class="d-flex gap-2 flex-wrap">
+        <button type="button" class="btn btn-secondary btn-sm" id="case-load-parsed-btn">Inspect Parsed Email</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="case-archive-btn">Archive Case</button>
+        <button type="button" class="btn btn-secondary btn-sm hidden" id="case-restore-btn">Restore Case</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="case-detail-close-btn">Close</button>
+      </div>
+    </div>
+
+    <div id="case-detail-feedback" class="alert hidden" role="status"></div>
+
+    <div class="kv-grid" id="case-detail-meta"></div>
+
+    <!-- Workflow Controls -->
+    <div class="case-subsection">
+      <h3>Investigation Status &amp; Priority</h3>
+      <div class="case-toolbar">
+        <select id="case-status-select" class="form-control-pt form-control-narrow" aria-label="New case status"></select>
+        <button type="button" class="btn btn-primary btn-sm" id="case-status-update-btn">Update Status</button>
+        <select id="case-priority-select" class="form-control-pt form-control-narrow" aria-label="New case priority">
+          <option value="LOW">LOW</option>
+          <option value="MEDIUM">MEDIUM</option>
+          <option value="HIGH">HIGH</option>
+          <option value="CRITICAL">CRITICAL</option>
+        </select>
+        <button type="button" class="btn btn-secondary btn-sm" id="case-priority-update-btn">Update Priority</button>
+        <input type="text" id="case-action-actor" class="form-control-pt form-control-narrow" maxlength="100" placeholder="Analyst label (optional)" />
+      </div>
+    </div>
+
+    <!-- Findings -->
+    <div class="case-subsection">
+      <h3>Findings</h3>
+      <div id="case-findings-list" class="badge-list"></div>
+    </div>
+
+    <!-- IOCs -->
+    <div class="case-subsection">
+      <h3>Associated IOCs</h3>
+      <div id="case-iocs-list" class="table-wrap"></div>
+    </div>
+
+    <!-- Analyst Notes -->
+    <div class="case-subsection">
+      <h3>Analyst Notes</h3>
+      <p class="meta-note">Author labels are unverified local identifiers (authentication not enabled).</p>
+      <div id="case-notes-list" class="notes-list"></div>
+      <form id="case-note-form" class="note-form">
+        <input type="text" id="note-author-input" class="form-control-pt form-control-narrow" maxlength="100" placeholder="Analyst label (optional)" />
+        <textarea id="note-body-input" rows="3" maxlength="4000" placeholder="Record triage observations, evidence references, or next steps..."></textarea>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary btn-sm" id="note-submit-btn">Add Note</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Activity History -->
+    <div class="case-subsection">
+      <h3>Activity History</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Timestamp (UTC)</th>
+              <th>Action</th>
+              <th>Previous</th>
+              <th>New</th>
+              <th>Actor</th>
+            </tr>
+          </thead>
+          <tbody id="case-activity-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+{% endblock %}
+
+{% block scripts %}
+{% if result %}
+<script id="initial-result-data" type="application/json">{{ result | tojson }}</script>
+{% endif %}
+<script src="{{ url_for('static', filename='js/staggered-menu.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    // Initialize Sleek Staggered Menu for Navigation
+    const menuMount = document.getElementById('staggered-menu-mount');
+    if (menuMount && window.initStaggeredMenu) {
+      window.initStaggeredMenu(menuMount, {
+        position: 'right',
+        colors: ['#070a12', '#0f172a', '#1e3a8a', '#0284c7'],
+        accentColor: '#38bdf8',
+        menuButtonColor: '#ffffff',
+        openMenuButtonColor: '#38bdf8',
+        changeMenuColorOnOpen: true,
+        displayItemNumbering: true,
+        displaySocials: true,
+        items: [
+          { label: 'Home', ariaLabel: 'Go to landing page', link: '/' },
+          { label: 'Email Workbench', ariaLabel: 'Email analysis workbench', link: '/workbench' },
+          { label: 'API Health Check', ariaLabel: 'Inspect health status endpoint', link: '/health' },
+          { label: 'RFC 5322 Standard', ariaLabel: 'RFC 5322 Specification', link: 'https://datatracker.ietf.org/doc/html/rfc5322' }
+        ],
+        socialItems: [
+          { label: 'System Online', link: '/health' },
+          { label: 'RFC 5322 Compliant', link: '#' },
+          { label: 'MIME Analyzer Active', link: '#' }
+        ]
+      });
+    }
+
+    // Auto-scroll to results if results are rendered
+    const initialResult = document.getElementById('initial-result-data');
+    if (initialResult) {
+      setTimeout(function () {
+        const resultsEl = document.getElementById('results-section');
+        if (resultsEl) {
+          resultsEl.scrollIntoView({ behavior: 'smooth' });
+        }
+      }, 150);
+    }
+  });
+</script>
+{% endblock %}
