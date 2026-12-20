@@ -1,0 +1,147 @@
+# PhishTriage
+
+Flask-based phishing email triage and inspection backend with an integrated web UI.
+
+## What Changed From the Previous Scaffolding
+
+Previously, the repository contained only the initial Flask scaffolding:
+- `run.py` — Flask app entry point
+- `app/__init__.py` — `create_app()` with a single `GET /health` endpoint
+- `app/logger.py` — `PhishTriageLogger` setup writing to `logs/phishtriage.log`
+- `requirements.txt` — `Flask`, `python-dotenv`, `pytest`
+- `tests/test_app.py` — single `test_health_endpoint` test
+
+The following features and files have been added on top of that structure:
+
+---
+
+### 1. Module 02 — Core Email Parser (`app/parser/`)
+
+Implemented a modular RFC 5322 / MIME parsing pipeline using Python's standard library (`email`, `ipaddress`, `hashlib`, `datetime`, `re`):
+
+- **`app/parser/models.py`**
+  - Structured dataclasses with `.to_dict()` JSON serialization: `ParsedEmail`, `EmailHeaders`, `EmailAddress`, `EmailBody`, `BodyPart`, `EmailAttachment`, `DeliveryPath`, `ReceivedHop`, and `EmailParseError`.
+- **`app/parser/headers.py`**
+  - `unfold_raw_headers()` unfolds multi-line RFC 5322 headers while preserving header order and multi-value headers (such as `Received` and `Authentication-Results`).
+  - `decode_mime_header()` decodes RFC 2047 encoded-words safely with charset fallback.
+  - `extract_headers()` extracts `From`, `Sender`, `Reply-To`, `Return-Path`, `To`, `Cc`, `Bcc`, `Subject`, `Date` (normalized to ISO-8601 UTC via `parse_timestamp_utc()`), `Message-ID`, `In-Reply-To`, `References`, `X-Mailer`, and `User-Agent`, and flags `sender_mismatch` when `Return-Path`, `Reply-To`, or multiple `From` addresses diverge.
+- **`app/parser/mime.py`**
+  - `extract_mime_content()` recursively traverses `multipart/*` structures, decodes `text/plain` and `text/html` body parts with charset fallbacks (`utf-8`, `latin-1`, `cp1252`), keeps nested `message/rfc822` `.eml` attachments isolated from the outer body, and extracts attachment/inline metadata (`filename`, `content_type`, `content_disposition`, `content_id`, `size`, `sha256`, `md5`, `is_inline`, `is_nested_message`).
+- **`app/parser/received.py`**
+  - `parse_received_header()` and `analyze_received_hops()` reverse `Received` headers into chronological order (originating relay `hop_index=1` to final recipient MTA), extract `from_host`, `from_ip` (IPv4/IPv6), `helo`, `by_host`, `by_ip`, `protocol`, `id_value`, `for_address`, and UTC timestamps, compute per-hop `delay_seconds` and `total_transit_seconds`, identify `origin_ip` / `origin_host`, and flag delivery anomalies (`no_received_headers`, negative delays/clock skew, high delays, missing/unparseable timestamps, private-only origin IPs).
+- **`app/parser/email_parser.py` & `app/parser/__init__.py`**
+  - Exposes `EmailParser` (`parse`, `parse_file`) and `parse_email()`, logging parsed email summaries to `PhishTriageLogger`, and computes additive `raw_sha256` digests from original raw bytes.
+
+---
+
+### 1b. Module 03 — Persistence & Case Management (`app/storage/`, `app/cases.py`)
+
+Implemented a local-only, SQLite-backed persistence layer using Python's standard-library `sqlite3` module:
+
+- **`app/storage/`** (`database.py`, `schema.py`, `migrations.py`, `models.py`, `repository.py`, `exceptions.py`)
+  - Automatic idempotent database initialization and version-controlled migrations (`schema_migrations`).
+  - WAL mode, foreign-key enforcement (`ON DELETE RESTRICT`), busy timeout, explicit transaction rollback, and database path validation.
+  - Normalized tables: `cases`, `findings`, `iocs`, `case_iocs`, `analyst_notes`, and `case_activity`.
+  - Parameterized search, filtering, allowlisted sorting, pagination, status workflow transitions, archival/restoration, findings/IOC persistence, and activity history.
+- **`app/cases.py`**
+  - REST API Blueprint under `/api/cases` (`POST /api/cases`, `GET /api/cases`, `GET/PATCH/DELETE /api/cases/<id>`, `/status`, `/archive`, `/restore`, `/notes`, `/findings`, `/iocs`, `/activity`).
+- **Workbench UI (`app/templates/workbench.html`, `app/static/js/app.js`, `app/static/css/style.css`)**
+  - Added "Save as Case" bar, searchable/filterable Case History table, Case Detail view with status/priority updates, archive/restore controls, analyst notes, findings/IOC lists, and activity history using safe DOM text rendering.
+- **Documentation (`docs/MODULE_03_*.md`)**
+  - Added `MODULE_03_IMPLEMENTATION.md`, `MODULE_03_DATABASE_SCHEMA.md`, `MODULE_03_API_REFERENCE.md`, and `MODULE_03_TEST_REPORT.md`.
+
+> **Security Note:** Case management has no authentication yet and is intended for local-only analyst usage.
+
+---
+
+### 1c. Module 04 — Ingestion and Samples (`app/ingestion/`, `app/ingestion_api.py`, `samples/`)
+
+Implemented a secure, offline ingestion subsystem reusing Module 02 (`parse_email`) and Module 03 (`CaseRepository`):
+
+- **`app/ingestion/`** (`service.py`, `validators.py`, `eml_reader.py`, `mbox_reader.py`, `sample_library.py`, `models.py`, `exceptions.py`)
+  - Supports `EML_FILE`, Thunderbird-compatible `MBOX_FILE` (`.mbox`/`.mbx`), `RAW_EMAIL`, and allowlisted `SYNTHETIC_SAMPLE`.
+  - Centralized validation (extensions, archive rejection `415`, size caps `413`, raw `Content-Disposition` traversal checks, symlink escape guards, strict positive limits).
+  - Secure temporary MBOX staging (`0600`) with guaranteed `finally` cleanup and zero attachment extraction.
+  - Bounded batch results with SHA-256 duplicate warnings (`in_batch` + existing case lookup) and isolated per-message persistence transactions.
+- **`samples/`** — 21 inert, fictional synthetic fixtures across 6 categories (`benign`, `phishing`, `bec`, `attachments`, `malformed`, `mailboxes`) backed by `samples/manifest.json`.
+- **`app/ingestion_api.py`** — REST endpoints under `/api/ingestion/{eml,mbox,raw}` and `/api/samples{,/<id>,/<id>/ingest}`.
+- **Workbench UI** — added MBOX Batch Import panel, Synthetic Sample Library selector/filter, and Batch Results summary table using safe DOM rendering.
+- **Documentation (`docs/MODULE_04_*.md`)** — `MODULE_04_IMPLEMENTATION.md`, `MODULE_04_API_REFERENCE.md`, `MODULE_04_SECURITY_REPORT.md`, and `MODULE_04_TEST_REPORT.md`.
+
+---
+
+### 2. Flask Routes & Web Frontend (`app/__init__.py`, `app/templates/`, `app/static/`)
+
+- **`app/__init__.py`** (updated)
+  - Kept `GET /health`.
+  - Added `POST /parse` accepting `.eml` multipart file uploads (`file`), JSON (`{"raw_email": "..."}`), or raw RFC 5322 request bodies, returning structured JSON or `400` on invalid/empty input.
+  - Added `GET /` and `POST /` serving the Flask web UI (16 MB upload limit via `MAX_CONTENT_LENGTH`).
+- **`app/templates/index.html`** (new)
+  - Web UI for uploading `.eml` files (drag-and-drop or file picker), pasting raw RFC 5322 source, or loading a built-in sample email, plus panels for summary stats, mismatch/anomaly badges, header metadata, toggleable unfolded headers, chronological delivery-path hops, tabbed MIME body (`Plain Text`, `HTML Source`, sandboxed `<iframe sandbox="">` preview), and attachments with SHA-256/MD5 digests.
+- **`app/static/css/style.css` & `app/static/js/app.js`** (new)
+  - Styling and client-side upload/rendering integration with `/parse` and `/health`.
+
+---
+
+### 3. Expanded Tests (`tests/`)
+
+- **`tests/test_parser.py`** (new) — 7 unit tests covering header unfolding, RFC 2047 decoding, sender mismatch detection, multipart/inline/nested `.eml` MIME traversal, `latin-1` charset fallback, chronological `Received`-hop delays, IPv6/anomaly detection, `parse_file`, and `EmailParseError` handling.
+- **`tests/test_app.py`** (updated) — expanded from 1 test to 7 tests covering `/health`, `POST /parse` (JSON, file upload, empty/missing payload), `GET /`, and `POST /` (file upload, raw form submission, empty form error).
+
+---
+
+## Project Structure
+
+```text
+.
+├── .env
+├── .gitignore
+├── README.md
+├── requirements.txt
+├── run.py
+├── app/
+│   ├── __init__.py
+│   ├── logger.py
+│   ├── parser/
+│   │   ├── __init__.py
+│   │   ├── email_parser.py
+│   │   ├── headers.py
+│   │   ├── mime.py
+│   │   ├── models.py
+│   │   └── received.py
+│   ├── static/
+│   │   ├── css/
+│   │   │   ├── particle-text.css
+│   │   │   ├── staggered-menu.css
+│   │   │   └── style.css
+│   │   └── js/
+│   │       ├── app.js
+│   │       ├── gradient-ascii.js
+│   │       ├── particle-text.js
+│   │       └── staggered-menu.js
+│   └── templates/
+│       ├── base.html
+│       ├── index.html
+│       ├── landing.html
+│       └── workbench.html
+├── logs/
+│   └── phishtriage.log
+└── tests/
+    ├── __init__.py
+    ├── test_app.py
+    └── test_parser.py
+```
+
+## Running & Verifying
+
+### Start the Web UI & Backend
+```bash
+python3 run.py
+```
+Open `http://localhost:5000/` in your browser to upload `.eml` files or paste raw email text.
+
+### Run the Test Suite
+```bash
+python3 -m pytest -v
+```
+All 83 tests across Modules 01–04 (`tests/test_*.py`) should pass.

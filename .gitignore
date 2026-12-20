@@ -14,3 +14,5 @@ instance/
 *.sqlite3
 *.sqlite3-wal
 *.sqlite3-shm
+*.tmp
+phishtriage_*.mbox

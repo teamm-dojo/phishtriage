@@ -1,0 +1,302 @@
+{
+  "version": 1,
+  "samples": [
+    {
+      "id": "benign-plain-business",
+      "name": "Plain Business Email",
+      "category": "benign",
+      "description": "Normal internal plain-text sync notes with aligned sender headers.",
+      "filename": "benign/benign_plain_business.eml",
+      "source_type": "EML_FILE",
+      "expected_observations": [
+        "aligned_sender",
+        "single_hop",
+        "no_attachments"
+      ],
+      "level": "basic",
+      "synthetic": true
+    },
+    {
+      "id": "benign-multipart-project",
+      "name": "Multipart Business Update",
+      "category": "benign",
+      "description": "Multipart alternative email with plain text and HTML maintenance notice.",
+      "filename": "benign/benign_multipart_project.eml",
+      "source_type": "EML_FILE",
+      "expected_observations": [
+        "multipart_alternative",
+        "aligned_sender"
+      ],
+      "level": "basic",
+      "synthetic": true
+    },
+    {
+      "id": "benign-service-notification",
+      "name": "Calendar Notification",
+      "category": "benign",
+      "description": "Legitimate automated calendar reminder message.",
+      "filename": "benign/benign_service_notification.eml",
+      "source_type": "EML_FILE",
+      "expected_observations": [
+        "aligned_sender",
+        "plain_text"
+      ],
+      "level": "basic",
+      "synthetic": true
+    },
+    {
+      "id": "phish-account-verify",
+      "name": "Account Verification Lure",
+      "category": "phishing",
+      "description": "Synthetic phishing email with mismatched Return-Path, Reply-To, and .invalid link.",
+      "filename": "phishing/phish_account_verify.eml",
+      "source_type": "EML_FILE",
+      "expected_observations": [
+        "sender_mismatch",
+        "multi_hop",
+        "html_and_text"
+      ],
+      "level": "basic",
+      "synthetic": true
+    },
+    {
+      "id": "phish-display-name-impersonation",
+      "name": "Display-Name Impersonation",
+      "category": "phishing",
+      "description": "RFC 2047 Base64-encoded display name pretending to be internal IT Helpdesk.",
+      "filename": "phishing/phish_display_name_impersonation.eml",
+      "source_type": "EML_FILE",
+      "expected_observations": [
+        "rfc2047_decoded_header",
+        "external_sender_domain"
+      ],
+      "level": "intermediate",
+      "synthetic": true
+    },
+    {
+      "id": "phish-reply-to-mismatch",
+      "name": "Reply-To Domain Mismatch",
+      "category": "phishing",
+      "description": "Refund confirmation lure redirecting replies to an unrelated .invalid domain.",
+      "filename": "phishing/phish_reply_to_mismatch.eml",
+      "source_type": "EML_FILE",
+      "expected_observations": [
+        "sender_mismatch",
+        "reply_to_domain_mismatch"
+      ],
+      "level": "basic",
+      "synthetic": true
+    },
+    {
+      "id": "phish-misleading-anchor",
+      "name": "Misleading URL Anchor Text",
+      "category": "phishing",
+      "description": "HTML email displaying a corporate URL as link text while pointing to a .invalid URL.",
+      "filename": "phishing/phish_misleading_anchor.eml",
+      "source_type": "EML_FILE",
+      "expected_observations": [
+        "sender_mismatch",
+        "html_anchor_mismatch"
+      ],
+      "level": "intermediate",
+      "synthetic": true
+    },
+    {
+      "id": "bec-urgent-payment",
+      "name": "Urgent Wire Transfer Request",
+      "category": "bec",
+      "description": "Fictional executive urgency BEC email requesting confidential payment action.",
+      "filename": "bec/bec_urgent_payment.eml",
+      "source_type": "EML_FILE",
+      "expected_observations": [
+        "sender_mismatch",
+        "reply_to_domain_mismatch"
+      ],
+      "level": "intermediate",
+      "synthetic": true
+    },
+    {
+      "id": "bec-executive-impersonation",
+      "name": "Executive Impersonation",
+      "category": "bec",
+      "description": "Fictional CFO impersonation email using an external .invalid domain.",
+      "filename": "bec/bec_executive_impersonation.eml",
+      "source_type": "EML_FILE",
+      "expected_observations": [
+        "external_sender_domain",
+        "plain_text"
+      ],
+      "level": "basic",
+      "synthetic": true
+    },
+    {
+      "id": "bec-invoice-change",
+      "name": "Invoice Remittance Change",
+      "category": "bec",
+      "description": "Fictional supplier ACH bank detail update lure.",
+      "filename": "bec/bec_invoice_change.eml",
+      "source_type": "EML_FILE",
+      "expected_observations": [
+        "sender_mismatch",
+        "reply_to_domain_mismatch"
+      ],
+      "level": "intermediate",
+      "synthetic": true
+    },
+    {
+      "id": "att-harmless-text",
+      "name": "Harmless Text Attachment",
+      "category": "attachments",
+      "description": "Benign email with an inert .txt attachment for hash verification.",
+      "filename": "attachments/att_harmless_text.eml",
+      "source_type": "EML_FILE",
+      "expected_observations": [
+        "attachment_hashes",
+        "text_plain_attachment"
+      ],
+      "level": "basic",
+      "synthetic": true
+    },
+    {
+      "id": "att-harmless-pdf-fixture",
+      "name": "Harmless PDF Fixture",
+      "category": "attachments",
+      "description": "Invoice email containing an inert minimal PDF fixture.",
+      "filename": "attachments/att_harmless_pdf_fixture.eml",
+      "source_type": "EML_FILE",
+      "expected_observations": [
+        "attachment_hashes",
+        "application_pdf"
+      ],
+      "level": "basic",
+      "synthetic": true
+    },
+    {
+      "id": "att-double-extension-inert",
+      "name": "Double-Extension Filename (Inert)",
+      "category": "attachments",
+      "description": "Plain ASCII inert payload named delivery_label.pdf.exe for filename triage testing.",
+      "filename": "attachments/att_double_extension_inert.eml",
+      "source_type": "EML_FILE",
+      "expected_observations": [
+        "double_extension_filename",
+        "inert_payload"
+      ],
+      "level": "intermediate",
+      "synthetic": true
+    },
+    {
+      "id": "att-mime-filename-mismatch",
+      "name": "MIME Type / Extension Mismatch",
+      "category": "attachments",
+      "description": "Inert attachment declaring image/png MIME type with a .pdf filename.",
+      "filename": "attachments/att_mime_filename_mismatch.eml",
+      "source_type": "EML_FILE",
+      "expected_observations": [
+        "declared_mime_mismatch",
+        "inert_payload"
+      ],
+      "level": "intermediate",
+      "synthetic": true
+    },
+    {
+      "id": "mal-missing-headers",
+      "name": "Missing RFC 5322 Headers",
+      "category": "malformed",
+      "description": "Malformed email containing only body text with no header block.",
+      "filename": "malformed/mal_missing_headers.eml",
+      "source_type": "EML_FILE",
+      "expected_observations": [
+        "no_received_headers",
+        "missing_sender"
+      ],
+      "level": "basic",
+      "synthetic": true
+    },
+    {
+      "id": "mal-broken-mime-boundary",
+      "name": "Broken MIME Boundary",
+      "category": "malformed",
+      "description": "Multipart email declaring a boundary that does not match its body delimiter.",
+      "filename": "malformed/mal_broken_mime_boundary.eml",
+      "source_type": "EML_FILE",
+      "expected_observations": [
+        "graceful_parse",
+        "no_received_headers"
+      ],
+      "level": "intermediate",
+      "synthetic": true
+    },
+    {
+      "id": "mal-invalid-encoded-header",
+      "name": "Invalid Encoded Header",
+      "category": "malformed",
+      "description": "Email with nonexistent charset and malformed RFC 2047 quoted-printable token.",
+      "filename": "malformed/mal_invalid_encoded_header.eml",
+      "source_type": "EML_FILE",
+      "expected_observations": [
+        "charset_fallback",
+        "graceful_parse"
+      ],
+      "level": "intermediate",
+      "synthetic": true
+    },
+    {
+      "id": "mal-empty-body",
+      "name": "Empty Message Body",
+      "category": "malformed",
+      "description": "Valid headers with an empty message body.",
+      "filename": "malformed/mal_empty_body.eml",
+      "source_type": "EML_FILE",
+      "expected_observations": [
+        "empty_body",
+        "no_received_headers"
+      ],
+      "level": "basic",
+      "synthetic": true
+    },
+    {
+      "id": "mbox-mixed-triage",
+      "name": "Mixed Triage Mailbox (3 Messages)",
+      "category": "mailboxes",
+      "description": "Thunderbird-compatible MBOX with escaped >From line, phishing lure, and BEC message.",
+      "filename": "mailboxes/mbox_mixed_triage.mbox",
+      "source_type": "MBOX_FILE",
+      "expected_observations": [
+        "batch_split",
+        "escaped_from_unescaped",
+        "mixed_risk"
+      ],
+      "level": "intermediate",
+      "synthetic": true
+    },
+    {
+      "id": "mbox-with-malformed",
+      "name": "Mailbox With Empty/Malformed Entry",
+      "category": "mailboxes",
+      "description": "MBOX containing valid messages surrounding an empty entry to verify partial resilience.",
+      "filename": "mailboxes/mbox_with_malformed.mbox",
+      "source_type": "MBOX_FILE",
+      "expected_observations": [
+        "partial_skip",
+        "valid_messages_survive"
+      ],
+      "level": "intermediate",
+      "synthetic": true
+    },
+    {
+      "id": "mbox-with-duplicates",
+      "name": "Mailbox With Duplicate Message",
+      "category": "mailboxes",
+      "description": "MBOX containing two identical messages plus one unique attachment email.",
+      "filename": "mailboxes/mbox_with_duplicates.mbox",
+      "source_type": "MBOX_FILE",
+      "expected_observations": [
+        "in_batch_duplicate_warning",
+        "evidence_preserved"
+      ],
+      "level": "basic",
+      "synthetic": true
+    }
+  ]
+}

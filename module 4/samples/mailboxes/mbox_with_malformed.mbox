@@ -1,0 +1,40 @@
+From alice.rivera@northwind.example Tue Jan 15 10:00:00 2024
+Return-Path: <alice.rivera@northwind.example>
+Received: from mail.northwind.example (mail.northwind.example [192.0.2.10]) by
+ mx.northwind.example with ESMTPS id b1; Tue, 15 Jan 2024 10:00:05 +0000
+From: Alice Rivera <alice.rivera@northwind.example>
+To: Jordan Lee <jordan.lee@northwind.example>
+Subject: Q1 Project Sync Notes
+Date: Mon, 15 Jan 2024 10:00:00 +0000
+Message-ID: <benign-plain-001@northwind.example>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+Hi Jordan,
+
+Thanks for joining the Q1 sync. Next review is Thursday at 14:00 UTC.
+
+Best,
+Alice
+
+From broken@sender.example Tue Jan 15 10:05:00 2024
+   
+  
+
+From billing@trusted-saas.example Tue Jan 15 10:15:00 2024
+Return-Path: <bounce@trusted-saas.example>
+Received: from smtp.trusted-saas.example ([203.0.113.88]) by
+ mx.northwind.example with ESMTP id p3; Tue, 15 Jan 2024 10:15:00 +0000
+From: Billing Support <billing@trusted-saas.example>
+Reply-To: claims@reply-hijack.invalid
+To: finance@northwind.example
+Subject: Refund Processing Confirmation Needed
+Date: Mon, 15 Jan 2024 10:00:00 +0000
+Message-ID: <phish-reply-003@trusted-saas.example>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+Reply to confirm your bank reference number for the pending refund.
+

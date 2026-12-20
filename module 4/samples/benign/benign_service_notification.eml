@@ -1,0 +1,13 @@
+Return-Path: <calendar@northwind.example>
+Received: from notify.northwind.example ([192.0.2.15]) by mx.northwind.example
+ with ESMTPS id b3; Tue, 15 Jan 2024 12:00:00 +0000
+From: Calendar Bot <calendar@northwind.example>
+To: Sam Patel <sam.patel@northwind.example>
+Subject: Reminder: Design Review Tomorrow
+Date: Mon, 15 Jan 2024 10:00:00 +0000
+Message-ID: <benign-notif-003@northwind.example>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+Reminder: Design Review starts tomorrow at 09:30 UTC in Conference Room B.

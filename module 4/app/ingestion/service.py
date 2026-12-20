@@ -1,0 +1,437 @@
+"""Central ingestion service orchestrating validation, parsing, dedupe, and persistence."""
+
+from __future__ import annotations
+
+import hashlib
+import secrets
+import time
+from typing import Any, BinaryIO
+
+from app.ingestion.eml_reader import read_eml_bytes
+from app.ingestion.exceptions import ValidationError
+from app.ingestion.mbox_reader import open_mbox_entries
+from app.ingestion.models import (
+    DuplicateInfo,
+    IngestedMessageResult,
+    IngestionBatchResult,
+    IngestionLimits,
+    SOURCE_EML_FILE,
+    SOURCE_MBOX_FILE,
+    SOURCE_RAW_EMAIL,
+    SOURCE_SYNTHETIC_SAMPLE,
+)
+from app.ingestion.sample_library import SampleLibrary
+from app.ingestion.validators import validate_raw_size
+from app.logger import logger
+from app.parser import EmailParseError, parse_email
+from app.storage import CaseRepository, StorageError
+from app.storage.exceptions import ValidationError as StorageValidationError
+
+
+def _new_batch_id() -> str:
+    return f"ING-{secrets.token_hex(4).upper()}"
+
+
+class IngestionService:
+    """Unified offline email ingestion entrypoint for PhishTriage (Module 04).
+
+    Reuses Module 02 (``parse_email``) for all RFC 5322/MIME parsing and
+    Module 03 (``CaseRepository``) for optional case persistence.
+    """
+
+    def __init__(
+        self,
+        *,
+        repository: CaseRepository | None = None,
+        sample_library: SampleLibrary | None = None,
+        limits: IngestionLimits | None = None,
+    ) -> None:
+        self._repo = repository
+        self._sample_library = sample_library
+        self._limits = limits or IngestionLimits()
+
+    @property
+    def limits(self) -> IngestionLimits:
+        return self._limits
+
+    # ------------------------------------------------------------------
+    # Duplicate detection helper
+    # ------------------------------------------------------------------
+
+    def _check_duplicate(self, raw_sha256: str, seen_in_batch: set[str]) -> DuplicateInfo:
+        in_batch = raw_sha256 in seen_in_batch
+        existing_refs: list[str] = []
+        if self._repo is not None:
+            try:
+                existing_refs = self._repo.find_case_references_by_sha256(raw_sha256)
+            except Exception:
+                existing_refs = []
+        seen_in_batch.add(raw_sha256)
+        return DuplicateInfo(in_batch=in_batch, existing_case_references=existing_refs)
+
+    # ------------------------------------------------------------------
+    # Single-message processing helper
+    # ------------------------------------------------------------------
+
+    def _process_single_message(
+        self,
+        *,
+        index: int,
+        raw_bytes: bytes,
+        seen_in_batch: set[str],
+        save_as_case: bool,
+        include_parsed_email: bool,
+        title: str | None = None,
+        priority: str = "MEDIUM",
+        actor: str | None = None,
+        skip_duplicates: bool = False,
+    ) -> IngestedMessageResult:
+        raw_sha256 = hashlib.sha256(raw_bytes).hexdigest()
+        duplicate = self._check_duplicate(raw_sha256, seen_in_batch)
+        warnings: list[str] = []
+
+        if duplicate.in_batch:
+            warnings.append("Duplicate message fingerprint detected within the same batch.")
+        if duplicate.existing_case_references:
+            warnings.append(
+                f"Matching case(s) already exist: {', '.join(duplicate.existing_case_references[:5])}."
+            )
+
+        if skip_duplicates and duplicate.is_duplicate:
+            warnings.append("Skipped message because skip_duplicates was enabled.")
+            return IngestedMessageResult(
+                index=index,
+                status="SKIPPED",
+                raw_sha256=raw_sha256,
+                raw_size_bytes=len(raw_bytes),
+                duplicate=duplicate,
+                warnings=warnings,
+            )
+
+        try:
+            parsed = parse_email(raw_bytes)
+        except EmailParseError as exc:
+            return IngestedMessageResult(
+                index=index,
+                status="FAILED",
+                raw_sha256=raw_sha256,
+                raw_size_bytes=len(raw_bytes),
+                duplicate=duplicate,
+                warnings=warnings,
+                error=str(exc),
+            )
+        except Exception as exc:
+            logger.warning("Unexpected parser error during ingestion item=%d: %s", index, type(exc).__name__)
+            return IngestedMessageResult(
+                index=index,
+                status="FAILED",
+                raw_sha256=raw_sha256,
+                raw_size_bytes=len(raw_bytes),
+                duplicate=duplicate,
+                warnings=warnings,
+                error="Email could not be parsed due to malformed structure.",
+            )
+
+        sender_addr = parsed.headers.sender.address if parsed.headers.sender else None
+        result = IngestedMessageResult(
+            index=index,
+            status="PARSED",
+            raw_sha256=parsed.raw_sha256 or raw_sha256,
+            raw_size_bytes=parsed.raw_size_bytes,
+            subject=parsed.headers.subject,
+            sender=sender_addr,
+            message_id=parsed.headers.message_id,
+            attachment_count=len(parsed.attachments),
+            hop_count=parsed.delivery_path.hop_count,
+            sender_mismatch=parsed.headers.sender_mismatch,
+            parsed_email=parsed.to_dict() if include_parsed_email else None,
+            duplicate=duplicate,
+            warnings=warnings,
+        )
+
+        if parsed.headers.sender_mismatch:
+            result.warnings.append("Sender header mismatch detected during parsing.")
+        if parsed.delivery_path.anomalies:
+            result.warnings.append(
+                f"Delivery path anomalies detected ({len(parsed.delivery_path.anomalies)})."
+            )
+
+        if save_as_case:
+            if self._repo is None:
+                result.warnings.append("Case repository unavailable; message was parsed only.")
+            else:
+                try:
+                    record = self._repo.create_case(
+                        parsed,
+                        raw_sha256=result.raw_sha256,
+                        title=title,
+                        priority=priority,
+                        actor=actor,
+                    )
+                    result.persisted = True
+                    result.case_id = record.id
+                    result.case_reference = record.case_reference
+                except (StorageValidationError, StorageError) as exc:
+                    logger.warning(
+                        "Failed to persist ingested message index=%d: %s",
+                        index,
+                        type(exc).__name__,
+                    )
+                    result.warnings.append("Message parsed successfully, but persistence failed.")
+                    result.error = (
+                        str(exc)
+                        if isinstance(exc, StorageValidationError)
+                        else "Database error while saving case."
+                    )
+
+        return result
+
+    @staticmethod
+    def _build_batch_result(
+        *,
+        batch_id: str,
+        source_type: str,
+        source_name: str,
+        total_discovered: int | None,
+        truncated: bool,
+        start_time: float,
+        items: list[IngestedMessageResult],
+        warnings: list[str] | None = None,
+    ) -> IngestionBatchResult:
+        duration_ms = (time.perf_counter() - start_time) * 1000.0
+        parsed_count = sum(1 for i in items if i.status == "PARSED")
+        persisted_count = sum(1 for i in items if i.persisted)
+        failed_count = sum(1 for i in items if i.status == "FAILED")
+        skipped_count = sum(1 for i in items if i.status == "SKIPPED")
+        duplicate_count = sum(1 for i in items if i.duplicate.is_duplicate)
+
+        batch = IngestionBatchResult(
+            batch_id=batch_id,
+            source_type=source_type,
+            source_name=source_name,
+            total_discovered=total_discovered,
+            processed_count=len(items),
+            parsed_count=parsed_count,
+            persisted_count=persisted_count,
+            failed_count=failed_count,
+            skipped_count=skipped_count,
+            duplicate_count=duplicate_count,
+            truncated=truncated,
+            duration_ms=duration_ms,
+            warnings=list(warnings or []),
+            items=items,
+        )
+        logger.info(
+            "Ingestion batch=%s source=%s processed=%d parsed=%d persisted=%d failed=%d skipped=%d dupes=%d truncated=%s duration_ms=%.1f",
+            batch.batch_id,
+            batch.source_type,
+            batch.processed_count,
+            batch.parsed_count,
+            batch.persisted_count,
+            batch.failed_count,
+            batch.skipped_count,
+            batch.duplicate_count,
+            batch.truncated,
+            batch.duration_ms,
+        )
+        return batch
+
+    # ------------------------------------------------------------------
+    # Public ingestion methods
+    # ------------------------------------------------------------------
+
+    def ingest_eml(
+        self,
+        raw_bytes: bytes,
+        *,
+        filename: str | None = None,
+        save_as_case: bool = False,
+        title: str | None = None,
+        priority: str = "MEDIUM",
+        actor: str | None = None,
+        skip_duplicates: bool = False,
+        source_type: str = SOURCE_EML_FILE,
+    ) -> IngestionBatchResult:
+        """Validate, parse, and optionally persist a single ``.eml`` message."""
+        start = time.perf_counter()
+        batch_id = _new_batch_id()
+        data, display_name = read_eml_bytes(raw_bytes, limits=self._limits, filename=filename)
+
+        item = self._process_single_message(
+            index=1,
+            raw_bytes=data,
+            seen_in_batch=set(),
+            save_as_case=save_as_case,
+            include_parsed_email=True,
+            title=title,
+            priority=priority,
+            actor=actor,
+            skip_duplicates=skip_duplicates,
+        )
+        return self._build_batch_result(
+            batch_id=batch_id,
+            source_type=source_type,
+            source_name=display_name,
+            total_discovered=1,
+            truncated=False,
+            start_time=start,
+            items=[item],
+        )
+
+    def ingest_raw(
+        self,
+        raw_email: bytes | str,
+        *,
+        save_as_case: bool = False,
+        title: str | None = None,
+        priority: str = "MEDIUM",
+        actor: str | None = None,
+        skip_duplicates: bool = False,
+    ) -> IngestionBatchResult:
+        """Validate, parse, and optionally persist raw RFC 5322 email text or bytes."""
+        start = time.perf_counter()
+        batch_id = _new_batch_id()
+
+        if isinstance(raw_email, bytes):
+            raw_bytes = raw_email
+        elif isinstance(raw_email, str):
+            raw_bytes = raw_email.encode("utf-8", errors="replace")
+        else:
+            raise ValidationError("raw_email must be a string or bytes.")
+
+        validate_raw_size(len(raw_bytes), max_bytes=self._limits.max_upload_bytes, label="Raw email")
+        validate_raw_size(len(raw_bytes), max_bytes=self._limits.max_message_bytes, label="Raw email message")
+        if not raw_bytes.strip():
+            raise ValidationError("Email content cannot be empty.")
+
+        item = self._process_single_message(
+            index=1,
+            raw_bytes=raw_bytes,
+            seen_in_batch=set(),
+            save_as_case=save_as_case,
+            include_parsed_email=True,
+            title=title,
+            priority=priority,
+            actor=actor,
+            skip_duplicates=skip_duplicates,
+        )
+        return self._build_batch_result(
+            batch_id=batch_id,
+            source_type=SOURCE_RAW_EMAIL,
+            source_name="raw_email",
+            total_discovered=1,
+            truncated=False,
+            start_time=start,
+            items=[item],
+        )
+
+    def ingest_mbox(
+        self,
+        source: bytes | BinaryIO,
+        *,
+        filename: str | None = None,
+        save_as_case: bool = False,
+        priority: str = "MEDIUM",
+        actor: str | None = None,
+        max_messages: int | None = None,
+        skip_duplicates: bool = False,
+        include_parsed_email: bool = False,
+        source_type: str = SOURCE_MBOX_FILE,
+    ) -> IngestionBatchResult:
+        """Incrementally read, parse, and optionally persist a Thunderbird MBOX file."""
+        start = time.perf_counter()
+        batch_id = _new_batch_id()
+        seen_in_batch: set[str] = set()
+        items: list[IngestedMessageResult] = []
+        batch_warnings: list[str] = []
+
+        with open_mbox_entries(
+            source,
+            limits=self._limits,
+            filename=filename,
+            max_messages=max_messages,
+        ) as (display_name, total_discovered, effective_limit, entries):
+            truncated = total_discovered > effective_limit
+            if truncated:
+                batch_warnings.append(
+                    f"Mailbox contains {total_discovered} messages; processing truncated to limit of {effective_limit}."
+                )
+
+            for entry in entries:
+                if entry.raw_bytes is None:
+                    items.append(
+                        IngestedMessageResult(
+                            index=entry.index,
+                            status="SKIPPED",
+                            raw_size_bytes=entry.byte_length,
+                            warnings=[entry.skipped_reason or "Message skipped."],
+                        )
+                    )
+                    continue
+
+                item = self._process_single_message(
+                    index=entry.index,
+                    raw_bytes=entry.raw_bytes,
+                    seen_in_batch=seen_in_batch,
+                    save_as_case=save_as_case,
+                    include_parsed_email=include_parsed_email,
+                    priority=priority,
+                    actor=actor,
+                    skip_duplicates=skip_duplicates,
+                )
+                items.append(item)
+
+        return self._build_batch_result(
+            batch_id=batch_id,
+            source_type=source_type,
+            source_name=display_name,
+            total_discovered=total_discovered,
+            truncated=truncated,
+            start_time=start,
+            items=items,
+            warnings=batch_warnings,
+        )
+
+    def ingest_sample(
+        self,
+        sample_id: str,
+        *,
+        save_as_case: bool = False,
+        title: str | None = None,
+        priority: str = "MEDIUM",
+        actor: str | None = None,
+        max_messages: int | None = None,
+        skip_duplicates: bool = False,
+    ) -> IngestionBatchResult:
+        """Load and ingest an allowlisted synthetic sample by manifest ID."""
+        if self._sample_library is None:
+            raise ValidationError("Sample library is not configured.")
+
+        descriptor, raw_bytes = self._sample_library.load_sample_bytes(sample_id)
+        display_name = descriptor.filename.rsplit("/", 1)[-1]
+
+        if descriptor.source_type == SOURCE_MBOX_FILE:
+            result = self.ingest_mbox(
+                raw_bytes,
+                filename=display_name,
+                save_as_case=save_as_case,
+                priority=priority,
+                actor=actor,
+                max_messages=max_messages,
+                skip_duplicates=skip_duplicates,
+                source_type=SOURCE_SYNTHETIC_SAMPLE,
+            )
+        else:
+            result = self.ingest_eml(
+                raw_bytes,
+                filename=display_name,
+                save_as_case=save_as_case,
+                title=title or descriptor.name,
+                priority=priority,
+                actor=actor,
+                skip_duplicates=skip_duplicates,
+                source_type=SOURCE_SYNTHETIC_SAMPLE,
+            )
+
+        result.source_name = descriptor.id
+        return result
