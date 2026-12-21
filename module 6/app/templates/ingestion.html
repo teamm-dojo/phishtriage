@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}PhishTriage — Ingestion &amp; Samples{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/staggered-menu.css') }}">
+{% endblock %}
+
+{% block content %}
+{% set active_page = 'ingestion' %}
+{% set page_subtitle = 'Module 04 · MBOX Batch Import & Synthetic Sample Library' %}
+{% include "_nav.html" %}
+
+<main class="container mb-5 workbench-body-wrap">
+  <section class="workbench-card" id="ingestion-tools-section">
+    <div class="card-header">
+      <h2>Mailbox Import &amp; Synthetic Sample Library</h2>
+      <span class="meta-note">Offline ingestion &middot; Thunderbird MBOX &amp; inert fictional fixtures</span>
+    </div>
+
+    <div class="ingestion-grid">
+      <div class="ingestion-panel">
+        <h3>MBOX Batch Import (<code>POST /api/ingestion/mbox</code>)</h3>
+        <form id="mbox-import-form">
+          <div class="case-toolbar">
+            <input type="file" id="mbox-file-input" class="form-control-pt" accept=".mbox,.mbx" aria-label="Select MBOX file" />
+          </div>
+          <div class="case-toolbar">
+            <input type="number" id="mbox-max-messages" class="form-control-pt form-control-narrow" min="1" max="100" placeholder="Max msgs (default 100)" aria-label="Maximum messages" />
+            <select id="mbox-priority" class="form-control-pt form-control-narrow" aria-label="MBOX case priority">
+              <option value="LOW">LOW</option>
+              <option value="MEDIUM" selected>MEDIUM</option>
+              <option value="HIGH">HIGH</option>
+              <option value="CRITICAL">CRITICAL</option>
+            </select>
+            <input type="text" id="mbox-actor" class="form-control-pt form-control-narrow" maxlength="100" placeholder="Analyst label" aria-label="Analyst label" />
+          </div>
+          <div class="case-toolbar">
+            <label class="checkbox-label">
+              <input type="checkbox" id="mbox-save-cases" checked />
+              <span>Save imported emails as cases</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="mbox-skip-duplicates" />
+              <span>Skip duplicates</span>
+            </label>
+            <button type="submit" class="btn btn-primary btn-sm" id="mbox-import-btn">Import MBOX</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="ingestion-panel">
+        <h3>Synthetic Sample Library (<code>POST /api/samples/&lt;id&gt;/ingest</code>)</h3>
+        <div class="case-toolbar">
+          <select id="sample-category-filter" class="form-control-pt form-control-narrow" aria-label="Sample category filter">
+            <option value="">All Categories</option>
+            <option value="benign">Benign</option>
+            <option value="phishing">Phishing</option>
+            <option value="bec">BEC</option>
+            <option value="attachments">Attachments</option>
+            <option value="malformed">Malformed</option>
+            <option value="mailboxes">Mailboxes</option>
+          </select>
+          <select id="sample-select" class="form-control-pt" aria-label="Select synthetic sample">
+            <option value="">Loading samples...</option>
+          </select>
+        </div>
+        <div class="sample-preview-box" id="sample-description-box">
+          <p class="meta-note" id="sample-description">Select a synthetic fixture to view its description.</p>
+          <div class="badge-list" id="sample-observations"></div>
+        </div>
+        <div class="case-toolbar">
+          <label class="checkbox-label">
+            <input type="checkbox" id="sample-save-cases" />
+            <span>Save imported sample as case(s)</span>
+          </label>
+          <button type="button" class="btn btn-primary btn-sm" id="sample-import-btn">Import Sample</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="ingestion-error-banner" class="alert alert-error hidden" role="alert"></div>
+    <div id="ingestion-status-banner" class="alert alert-ok hidden" role="status"></div>
+
+    <div id="batch-results-panel" class="case-subsection hidden">
+      <div class="card-header">
+        <h3 id="batch-results-heading">Ingestion Batch Summary</h3>
+        <span class="meta-note mono" id="batch-results-meta"></span>
+      </div>
+      <div class="summary-grid" id="batch-summary-grid"></div>
+      <div id="batch-warnings-list" class="badge-list" style="margin-bottom: 12px;"></div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Subject</th>
+              <th>Sender</th>
+              <th>SHA-256</th>
+              <th>Status</th>
+              <th>Case Ref</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody id="batch-items-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>document.body.classList.add('workbench-body');</script>
+<script src="{{ url_for('static', filename='js/staggered-menu.js') }}"></script>
+<script src="{{ url_for('static', filename='js/common.js') }}"></script>
+<script src="{{ url_for('static', filename='js/ingestion.js') }}"></script>
+{% endblock %}

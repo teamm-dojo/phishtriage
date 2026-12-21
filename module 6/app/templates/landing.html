@@ -1,0 +1,335 @@
+{% extends "base.html" %}
+{% block title %}PhishTriage — Autonomous Email Threat Workbench{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/particle-text.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/staggered-menu.css') }}">
+<style>
+  html, body {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
+  }
+
+  /* ══════════════════════════════════════════════════════════════════════════════
+     GRADIENT ASCII FULL-SCREEN BACKGROUND
+     ══════════════════════════════════════════════════════════════════════════════ */
+  #gradient-ascii-wrapper {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .gradient-ascii-canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: auto;
+  }
+
+  /* ══════════════════════════════════════════════════════════════════════════════
+     MINIMALIST FLOATING HERO
+     ══════════════════════════════════════════════════════════════════════════════ */
+  .hero-minimal-overlay {
+    position: relative;
+    z-index: 2;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    padding: 2rem 1.5rem;
+    text-align: center;
+  }
+
+  .interactive-zone {
+    pointer-events: auto;
+    width: 100%;
+    max-width: 860px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .badge-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+    padding: 0.4rem 1.15rem;
+    border-radius: 9999px;
+    background: rgba(30, 63, 216, 0.28);
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    font-size: 0.85rem;
+    color: #a5d8ff;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 4px 15px rgba(2, 132, 199, 0.2);
+  }
+
+  .pulse-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #38bdf8;
+    box-shadow: 0 0 10px #38bdf8;
+    animation: pulseGlow 2s infinite ease-in-out;
+  }
+
+  @keyframes pulseGlow {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.35); opacity: 0.55; }
+  }
+
+  #particle-text-wrapper {
+    width: 100%;
+    height: 190px;
+    position: relative;
+    margin: 0 auto;
+  }
+
+  .hero-subtitle {
+    font-size: 1.22rem;
+    font-weight: 300;
+    color: rgba(246, 248, 255, 0.9);
+    letter-spacing: 0.015em;
+    text-shadow: 0 2px 20px rgba(0, 0, 0, 0.95);
+    max-width: 640px;
+    margin: 0.6rem auto 2.2rem auto;
+    line-height: 1.6;
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+  }
+
+  .btn-hero-primary {
+    background: linear-gradient(135deg, #0284c7, #2563eb);
+    color: #ffffff;
+    font-weight: 600;
+    font-size: 1rem;
+    padding: 12px 30px;
+    border-radius: 10px;
+    text-decoration: none;
+    border: 1px solid rgba(56, 189, 248, 0.5);
+    box-shadow: 0 6px 24px rgba(2, 132, 199, 0.45);
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .btn-hero-primary:hover {
+    color: #ffffff;
+    transform: translateY(-3px) scale(1.02);
+    box-shadow: 0 10px 32px rgba(2, 132, 199, 0.65);
+    border-color: #38bdf8;
+  }
+
+  .btn-hero-secondary {
+    background: rgba(15, 23, 42, 0.72);
+    color: #e2e8f0;
+    font-weight: 500;
+    font-size: 1rem;
+    padding: 12px 26px;
+    border-radius: 10px;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    text-decoration: none;
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .btn-hero-secondary:hover {
+    background: rgba(30, 41, 59, 0.88);
+    color: #ffffff;
+    border-color: rgba(56, 189, 248, 0.6);
+    transform: translateY(-3px) scale(1.02);
+  }
+
+  .drag-hint {
+    margin-top: 2rem;
+    font-size: 0.82rem;
+    color: rgba(148, 163, 184, 0.65);
+    letter-spacing: 0.02em;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     STAGGERED MENU (GSAP EXPANDABLE DRAWER NAV)
+     ═══════════════════════════════════════════════════════════════════════════ -->
+<div id="staggered-menu-mount"></div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     INTERACTIVE GRADIENT ASCII FULL-SCREEN BACKGROUND
+     ═══════════════════════════════════════════════════════════════════════════ -->
+<div id="gradient-ascii-wrapper">
+  <div id="gradient-ascii-container" style="width: 100%; height: 100%;">
+    <canvas id="gradient-ascii-canvas" class="gradient-ascii-canvas" aria-hidden="true"></canvas>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     MINIMALIST FLOATING HERO WITH INTERACTIVE PARTICLE TEXT
+     ═══════════════════════════════════════════════════════════════════════════ -->
+<div class="hero-minimal-overlay">
+  <div class="interactive-zone">
+
+    <!-- Project Badge -->
+    <div class="badge-tag">
+      <span class="pulse-dot"></span>
+      <span>Autonomous Email Threat Defense</span>
+    </div>
+
+    <!-- Particle Text Canvas for "PhishTriage" -->
+    <div id="particle-text-wrapper">
+      <div id="particle-text-container" style="width: 100%; height: 100%;"></div>
+    </div>
+
+    <!-- Subtitle -->
+    <p class="hero-subtitle">
+      Static analysis workbench for suspicious RFC 5322 emails, header anomalies &amp; relay paths.
+    </p>
+
+    <!-- Quick Actions -->
+    <div class="hero-actions">
+      <a href="/workbench" class="btn-hero-primary" id="launch-workbench-btn">
+        <i class="bi bi-shield-check me-2"></i>Launch Workbench
+      </a>
+      <a href="/health" target="_blank" class="btn-hero-secondary">
+        <i class="bi bi-heart-pulse me-2"></i>API Status
+      </a>
+    </div>
+
+    <div class="drag-hint">
+      <i class="bi bi-box-arrow-in-down"></i>
+      <span>Tip: Drag &amp; drop an <code>.eml</code> file anywhere to triage instantly</span>
+    </div>
+
+    <!-- Hidden form for global drag-and-drop file upload to workbench -->
+    <form id="global-upload-form" method="POST" action="/workbench" enctype="multipart/form-data" class="d-none">
+      <input type="file" id="home-file-input" name="file" accept=".eml,.txt,message/rfc822" onchange="this.form.submit()">
+    </form>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/gradient-ascii.js') }}"></script>
+<script src="{{ url_for('static', filename='js/particle-text.js') }}"></script>
+<script src="{{ url_for('static', filename='js/staggered-menu.js') }}"></script>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    // 1. Initialize Sleek Staggered Menu for Navigation
+    const menuMount = document.getElementById('staggered-menu-mount');
+    if (menuMount && window.initStaggeredMenu) {
+      window.initStaggeredMenu(menuMount, {
+        position: 'right',
+        colors: ['#070a12', '#0f172a', '#1e3a8a', '#0284c7'],
+        accentColor: '#38bdf8',
+        menuButtonColor: '#ffffff',
+        openMenuButtonColor: '#38bdf8',
+        changeMenuColorOnOpen: true,
+        displayItemNumbering: true,
+        displaySocials: true,
+        items: [
+          { label: 'Home', ariaLabel: 'Go to home page', link: '/' },
+          { label: 'Email Parser', ariaLabel: 'Module 02 Email Parser', link: '/workbench' },
+          { label: 'Ingestion & Samples', ariaLabel: 'Module 04 Ingestion', link: '/ingestion' },
+          { label: 'Email Auth', ariaLabel: 'Module 05 Email Authentication', link: '/auth' },
+          { label: 'URL Analysis', ariaLabel: 'Module 06 URL Analysis', link: '/urls' },
+          { label: 'Cases', ariaLabel: 'Module 03 Case Management', link: '/cases' }
+        ],
+        socialItems: [
+          { label: 'System Online', link: '/health' },
+          { label: 'RFC 5322 Compliant', link: '#' },
+          { label: 'MIME Analyzer Active', link: '#' }
+        ]
+      });
+    }
+
+    // 2. Initialize GradientASCII WebGL2 Background
+    const asciiContainer = document.getElementById('gradient-ascii-container');
+    if (asciiContainer && window.initGradientASCII) {
+      window.initGradientASCII(asciiContainer, {
+        colors: ['#1e3fd8', '#f6f8ff', '#a5d8ff', '#38bdf8'],
+        shape: 'horizon',
+        characters: ' =+xX0S8#@',
+        cellSize: 18,
+        density: 0.8,
+        glyphOpacity: 0.85,
+        glow: 0.25,
+        speed: 1,
+        gradientOpacity: 0.85,
+        grain: 0.08,
+        mouseInteraction: true,
+        clickEffect: 'wave'
+      });
+    }
+
+    // 3. Initialize ParticleText Animation for Title
+    const particleContainer = document.getElementById('particle-text-container');
+    if (particleContainer && window.initParticleText) {
+      window.initParticleText(particleContainer, {
+        text: 'PhishTriage',
+        fontSize: 'clamp(3.2rem, 10vw, 6.2rem)',
+        fontWeight: 800,
+        fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",
+        color: '#ffffff',
+        highlightColor: '#38bdf8',
+        highlightMode: 'motion',
+        particleSize: 2.2,
+        density: 3.5,
+        shape: 'circle',
+        intro: 'gather',
+        scatter: 180,
+        gatherDuration: 1600,
+        stagger: 380,
+        clickBurst: true,
+        burstStrength: 1.2,
+        pointerRepel: 45,
+        repelRadius: 125,
+        idleDrift: 0.7,
+        glow: true
+      });
+    }
+
+    // 4. Global drag-and-drop: dragging an .eml anywhere forwards to /workbench
+    window.addEventListener('dragover', function (e) {
+      e.preventDefault();
+    });
+    window.addEventListener('drop', function (e) {
+      e.preventDefault();
+      const input = document.getElementById('home-file-input');
+      const form = document.getElementById('global-upload-form');
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0 && input && form) {
+        input.files = e.dataTransfer.files;
+        form.submit();
+      }
+    });
+  });
+</script>
+{% endblock %}

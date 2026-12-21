@@ -1,0 +1,60 @@
+From billing@trusted-saas.example Tue Jan 15 10:15:00 2024
+Return-Path: <bounce@trusted-saas.example>
+Received: from smtp.trusted-saas.example ([203.0.113.88]) by
+ mx.northwind.example with ESMTP id p3; Tue, 15 Jan 2024 10:15:00 +0000
+From: Billing Support <billing@trusted-saas.example>
+Reply-To: claims@reply-hijack.invalid
+To: finance@northwind.example
+Subject: Refund Processing Confirmation Needed
+Date: Mon, 15 Jan 2024 10:00:00 +0000
+Message-ID: <phish-reply-003@trusted-saas.example>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+Reply to confirm your bank reference number for the pending refund.
+
+From billing@trusted-saas.example Tue Jan 15 10:16:00 2024
+Return-Path: <bounce@trusted-saas.example>
+Received: from smtp.trusted-saas.example ([203.0.113.88]) by
+ mx.northwind.example with ESMTP id p3; Tue, 15 Jan 2024 10:15:00 +0000
+From: Billing Support <billing@trusted-saas.example>
+Reply-To: claims@reply-hijack.invalid
+To: finance@northwind.example
+Subject: Refund Processing Confirmation Needed
+Date: Mon, 15 Jan 2024 10:00:00 +0000
+Message-ID: <phish-reply-003@trusted-saas.example>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+Reply to confirm your bank reference number for the pending refund.
+
+From records@northwind.example Tue Jan 15 14:00:00 2024
+Return-Path: <records@northwind.example>
+Received: from mail.northwind.example ([192.0.2.20]) by mx.northwind.example
+ with ESMTPS id a1; Tue, 15 Jan 2024 14:00:00 +0000
+From: Records <records@northwind.example>
+To: analyst@northwind.example
+Subject: Meeting Minutes Attachment
+Date: Mon, 15 Jan 2024 10:00:00 +0000
+Message-ID: <att-txt-001@northwind.example>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============0153794049277284152=="
+
+--===============0153794049277284152==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Attached are the plain-text meeting notes.
+
+--===============0153794049277284152==
+Content-Type: text/plain
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="minutes.txt"
+MIME-Version: 1.0
+
+U3ludGhldGljIG1lZXRpbmcgbWludXRlcyAtIGluZXJ0IHRleHQgZml4dHVyZS4K
+
+--===============0153794049277284152==--
+
