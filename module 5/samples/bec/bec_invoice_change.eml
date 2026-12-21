@@ -1,0 +1,14 @@
+Received: from relay.fictional-supplier.example ([203.0.113.71]) by
+ mx.northwind.example with ESMTP id bec3; Tue, 15 Jan 2024 13:30:00 +0000
+From: Vendor Billing <ar@fictional-supplier.example>
+Reply-To: payments@remit-update.invalid
+To: accounts@northwind.example
+Subject: Updated Remittance Bank Details for Invoice #40912
+Date: Mon, 15 Jan 2024 10:00:00 +0000
+Message-ID: <bec-inv-003@fictional-supplier.example>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+Please update our ACH routing number for upcoming Invoice #40912. (Fictional =
+fixture only.)

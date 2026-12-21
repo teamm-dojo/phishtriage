@@ -1,0 +1,26 @@
+Return-Path: <bounce@parcel-alert.invalid>
+Received: from smtp.parcel-alert.invalid ([203.0.113.105]) by
+ mx.northwind.example with ESMTP id a3; Tue, 15 Jan 2024 14:20:00 +0000
+From: Shipping Notice <ship@parcel-alert.invalid>
+To: ops@northwind.example
+Subject: Delivery Label Copy
+Date: Mon, 15 Jan 2024 10:00:00 +0000
+Message-ID: <att-dbl-003@parcel-alert.invalid>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============8263324765222911650=="
+
+--===============8263324765222911650==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Inert double-extension filename fixture (plain ASCII text payload).
+
+--===============8263324765222911650==
+Content-Type: application/octet-stream
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="delivery_label.pdf.exe"
+MIME-Version: 1.0
+
+SU5FUlQgVEVYVCBPTkxZIC0gTk9UIEVYRUNVVEFCTEUuCg==
+
+--===============8263324765222911650==--

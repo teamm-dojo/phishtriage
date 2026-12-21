@@ -1,0 +1,26 @@
+Return-Path: <reports@partner.example>
+Received: from mail.partner.example ([198.51.100.33]) by mx.northwind.example
+ with ESMTP id a4; Tue, 15 Jan 2024 14:30:00 +0000
+From: Reports <reports@partner.example>
+To: analyst@northwind.example
+Subject: Exported Statement
+Date: Mon, 15 Jan 2024 10:00:00 +0000
+Message-ID: <att-mime-004@partner.example>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============5753491488909174941=="
+
+--===============5753491488909174941==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Attachment declares image/png MIME type for a .pdf filename (inert fixture).
+
+--===============5753491488909174941==
+Content-Type: image/png
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="statement.pdf"
+MIME-Version: 1.0
+
+SU5FUlQgTUlTTUFUQ0hFRCBNSU1FIEZJWFRVUkUuCg==
+
+--===============5753491488909174941==--

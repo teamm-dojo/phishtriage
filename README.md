@@ -6,3 +6,4 @@ Phishing email header and attachment triage workbench.
 
 - [`module 3/`](./module%203/) — Module 03: Persistence and Case Management (includes Modules 01 & 02)
 - [`module 4/`](./module%204/) — Module 04: Ingestion and Samples (includes Modules 01, 02 & 03)
+- [`module 5/`](./module%205/) — Module 05: Email Authentication (includes Modules 01, 02, 03 & 04)

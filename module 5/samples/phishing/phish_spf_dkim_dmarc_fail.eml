@@ -1,0 +1,22 @@
+Return-Path: <spoof@evil-relay.invalid>
+Authentication-Results: mx.northwind.example;
+ spf=fail (mx.northwind.example: domain of spoof@evil-relay.invalid does not designate 203.0.113.77 as permitted sender) smtp.mailfrom=spoof@evil-relay.invalid;
+ dkim=fail header.d=evil-relay.invalid header.s=s1;
+ dmarc=fail (p=REJECT dis=QUARANTINE) header.from=corp-payroll.example
+Received-SPF: fail (domain of spoof@evil-relay.invalid does not designate 203.0.113.77 as permitted sender) receiver=mx.northwind.example; client-ip=203.0.113.77; envelope-from="spoof@evil-relay.invalid"; helo=bad.evil-relay.invalid
+DKIM-Signature: v=1; a=rsa-sha1; c=relaxed/simple; d=evil-relay.invalid; s=s1;
+ bh=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=;
+ h=To:Subject:Date;
+ b=CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC
+Received: from bad.evil-relay.invalid ([203.0.113.77]) by mx.northwind.example
+ with ESMTP id authfail001; Tue, 15 Jan 2024 12:00:00 +0000
+From: Payroll Department <payroll@corp-payroll.example>
+Reply-To: verify@evil-relay.invalid
+To: employee@northwind.example
+Subject: Immediate Payroll Re-Verification Required
+Date: Mon, 15 Jan 2024 12:00:00 +0000
+Message-ID: <auth-fail-001@corp-payroll.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+
+Synthetic spoofing fixture where SPF, DKIM, and DMARC all fail and the DKIM-Signature uses weak rsa-sha1 without signing the From header.
