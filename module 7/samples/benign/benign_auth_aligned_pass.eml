@@ -1,0 +1,21 @@
+Return-Path: <notifications@northwind.example>
+Authentication-Results: mx.northwind.example;
+ spf=pass (mx.northwind.example: domain of notifications@northwind.example designates 192.0.2.25 as permitted sender) smtp.mailfrom=notifications@northwind.example;
+ dkim=pass header.d=northwind.example header.s=sel2024 header.i=@northwind.example;
+ dmarc=pass (p=REJECT sp=REJECT dis=NONE) header.from=northwind.example
+Received-SPF: pass (domain of notifications@northwind.example designates 192.0.2.25 as permitted sender) receiver=mx.northwind.example; client-ip=192.0.2.25; envelope-from="notifications@northwind.example"; helo=mailer.northwind.example
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed; d=northwind.example; s=sel2024;
+ t=1705312800; bh=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=;
+ h=From:To:Subject:Date:Message-ID;
+ b=BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+Received: from mailer.northwind.example (mailer.northwind.example [192.0.2.25]) by
+ mx.northwind.example with ESMTPS id authpass1; Tue, 15 Jan 2024 10:00:05 +0000
+From: Northwind IT <notifications@northwind.example>
+To: Jordan Lee <jordan.lee@northwind.example>
+Subject: Weekly Infrastructure Maintenance Digest
+Date: Mon, 15 Jan 2024 10:00:00 +0000
+Message-ID: <auth-pass-001@northwind.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+
+This synthetic sample represents an email with aligned SPF, DKIM, and DMARC pass headers.

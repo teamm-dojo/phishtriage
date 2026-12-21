@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}PhishTriage — Email Authentication (Module 05){% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/staggered-menu.css') }}">
+{% endblock %}
+
+{% block content %}
+{% set active_page = 'auth' %}
+{% set page_subtitle = 'Module 05 · SPF, DKIM, DMARC & Sender Alignment' %}
+{% include "_nav.html" %}
+
+<main class="container mb-5">
+  <section class="workbench-card">
+    <div class="card-header">
+      <h2>Analyze Email Authentication (<code>POST /api/auth/analyze</code>)</h2>
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-secondary btn-sm" id="auth-load-sample-btn">Load Sample Email</button>
+      </div>
+    </div>
+
+    <form id="auth-analyze-form">
+      <div class="case-toolbar">
+        <input type="file" id="auth-file-input" class="form-control-pt" accept=".eml,.txt,message/rfc822" aria-label="Upload EML file" />
+      </div>
+      <textarea
+        id="auth-raw-email"
+        rows="7"
+        placeholder="Paste raw RFC 5322 email headers &amp; source (Authentication-Results, Received-SPF, DKIM-Signature, From, Return-Path)..."
+      ></textarea>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" id="auth-submit-btn">Run Auth Analysis</button>
+        <button type="button" class="btn btn-ghost" id="auth-clear-btn">Clear</button>
+      </div>
+    </form>
+
+    <div id="auth-error-banner" class="alert alert-error hidden" role="alert"></div>
+  </section>
+
+  <!-- Module 05 Results Card -->
+  <section class="workbench-card hidden" id="auth-analysis-card">
+    <div class="card-header">
+      <h2>Email Authentication (SPF, DKIM &amp; DMARC)</h2>
+      <span class="meta-note mono" id="auth-mode-badge"></span>
+    </div>
+    <p class="meta-note" id="auth-disclaimer">
+      Reported header results are not independently verified; headers can be forged and structural DKIM checks are not cryptographic verification.
+    </p>
+    <div class="summary-grid" id="auth-summary-grid" style="margin-top: 12px;"></div>
+    <div class="kv-grid" id="auth-details-grid"></div>
+    <div id="auth-findings-wrap" class="case-subsection hidden">
+      <h3>Authentication Findings</h3>
+      <div id="auth-findings-list" class="badge-list"></div>
+    </div>
+    <div id="dkim-signatures-wrap" class="case-subsection hidden">
+      <h3>DKIM-Signature Structural Inspection</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Domain (d=)</th>
+              <th>Selector (s=)</th>
+              <th>Algorithm</th>
+              <th>Signed Headers</th>
+              <th>Structural Check</th>
+            </tr>
+          </thead>
+          <tbody id="dkim-signatures-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Standalone DKIM-Signature Tag Check Endpoint -->
+  <section class="workbench-card">
+    <div class="card-header">
+      <h2>Standalone DKIM-Signature Tag Check (<code>POST /api/auth/dkim-check</code>)</h2>
+    </div>
+    <form id="dkim-check-form">
+      <textarea
+        id="dkim-raw-header"
+        rows="3"
+        placeholder="v=1; a=rsa-sha256; c=relaxed/relaxed; d=northwind.example; s=sel1; bh=...; h=From:To:Subject; b=..."
+      ></textarea>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-secondary btn-sm" id="dkim-check-btn">Inspect DKIM Header</button>
+      </div>
+    </form>
+    <div id="dkim-check-output" class="kv-grid hidden" style="margin-top: 14px;"></div>
+  </section>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>document.body.classList.add('workbench-body');</script>
+<script src="{{ url_for('static', filename='js/staggered-menu.js') }}"></script>
+<script src="{{ url_for('static', filename='js/common.js') }}"></script>
+<script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+{% endblock %}
