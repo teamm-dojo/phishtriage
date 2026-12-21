@@ -1,0 +1,106 @@
+rules:
+  - id: HDR_001
+    name: From and Reply-To domain mismatch
+    description: Detects when the visible From domain differs from one or more Reply-To domains.
+    category: headers
+    source_modules:
+      - 2
+    severity: MEDIUM
+    weight: 12
+    enabled: true
+    conditions:
+      all:
+        - field: headers.reply_to_domain_mismatch
+          operator: eq
+          value: true
+    evidence:
+      - headers.from_domain
+      - headers.reply_to_domains
+      - headers.reply_to_domain_mismatch
+    explanation: Replies to this message are directed to a domain different from the visible sender domain. This is common in phishing and BEC reply-redirection lures, though some legitimate ticketing or marketing systems also use separate Reply-To domains.
+    version: "1.0"
+    mitre_attack:
+      - T1566.001
+
+  - id: HDR_002
+    name: Sender identity inconsistency
+    description: Detects Return-Path domain divergence from the visible From domain or multiple From addresses.
+    category: headers
+    source_modules:
+      - 2
+    severity: LOW
+    weight: 8
+    enabled: true
+    conditions:
+      any:
+        - field: headers.return_path_domain_mismatch
+          operator: eq
+          value: true
+        - field: headers.multiple_from_addresses
+          operator: eq
+          value: true
+    evidence:
+      - headers.from_domain
+      - headers.return_path_domain
+      - headers.mismatch_reasons
+    explanation: The message contains inconsistent sender header fields (divergent Return-Path or multiple From addresses). Mailing lists and bulk relays can cause benign Return-Path mismatches, so correlate this with authentication and content indicators.
+    version: "1.0"
+    mitre_attack:
+      - T1566.001
+
+  - id: HDR_003
+    name: Received-hop timing anomaly
+    description: Detects negative relay delays, unusually long transit delays, or unparseable timestamps in Received headers.
+    category: headers
+    source_modules:
+      - 2
+    severity: LOW
+    weight: 6
+    enabled: true
+    conditions:
+      any:
+        - field: headers.has_negative_delay
+          operator: eq
+          value: true
+        - field: headers.has_high_delay
+          operator: eq
+          value: true
+        - field: headers.has_unparseable_timestamp
+          operator: eq
+          value: true
+    evidence:
+      - headers.hop_count
+      - headers.delivery_anomalies
+    explanation: One or more Received headers exhibit abnormal timing (negative clock jump, >1 hour transit delay, or unparseable timestamp). Clock skew or forged relay headers may produce this indicator.
+    version: "1.0"
+
+  - id: HDR_004
+    name: Missing or malformed important headers
+    description: Detects absence of core RFC 5322 headers (From, Message-ID, Date, or Received relay chain).
+    category: headers
+    source_modules:
+      - 2
+    severity: INFO
+    weight: 3
+    enabled: true
+    conditions:
+      any:
+        - field: headers.missing_from
+          operator: eq
+          value: true
+        - field: headers.missing_message_id
+          operator: eq
+          value: true
+        - field: headers.missing_date
+          operator: eq
+          value: true
+        - field: headers.no_received_headers
+          operator: eq
+          value: true
+    evidence:
+      - headers.missing_from
+      - headers.missing_message_id
+      - headers.missing_date
+      - headers.no_received_headers
+    explanation: Standard RFC 5322 or delivery headers are missing from this message. This may indicate a malformed, stripped, or manually crafted email, reducing header-based triage confidence.
+    version: "1.0"

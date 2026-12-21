@@ -1,0 +1,10 @@
+From: broken@sender.example
+To: victim@northwind.example
+Subject: Broken Boundary Fixture
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="expected-bnd"
+
+--wrong-bnd
+Content-Type: text/plain
+
+Unclosed malformed MIME content.

@@ -1,0 +1,26 @@
+Return-Path: <records@northwind.example>
+Received: from mail.northwind.example ([192.0.2.20]) by mx.northwind.example
+ with ESMTPS id a1; Tue, 15 Jan 2024 14:00:00 +0000
+From: Records <records@northwind.example>
+To: analyst@northwind.example
+Subject: Meeting Minutes Attachment
+Date: Mon, 15 Jan 2024 10:00:00 +0000
+Message-ID: <att-txt-001@northwind.example>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============0153794049277284152=="
+
+--===============0153794049277284152==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Attached are the plain-text meeting notes.
+
+--===============0153794049277284152==
+Content-Type: text/plain
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="minutes.txt"
+MIME-Version: 1.0
+
+U3ludGhldGljIG1lZXRpbmcgbWludXRlcyAtIGluZXJ0IHRleHQgZml4dHVyZS4K
+
+--===============0153794049277284152==--
