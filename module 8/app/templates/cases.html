@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% block title %}PhishTriage — Case Management (Module 03){% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/staggered-menu.css') }}">
+{% endblock %}
+
+{% block content %}
+{% set active_page = 'cases' %}
+{% set page_subtitle = 'Module 03 · SQLite Case History, Findings & Notes' %}
+{% include "_nav.html" %}
+
+<main class="container mb-5">
+  <section class="workbench-card" id="case-history-section">
+    <div class="card-header">
+      <h2>Case History (<code>GET /api/cases</code>)</h2>
+      <button type="button" class="btn btn-secondary btn-sm" id="refresh-cases-btn">Refresh</button>
+    </div>
+
+    <div class="case-toolbar">
+      <input
+        type="search"
+        id="case-search-input"
+        class="form-control-pt"
+        maxlength="200"
+        placeholder="Search case ref, subject, sender, recipient, message ID, or SHA-256..."
+      />
+      <select id="case-status-filter" class="form-control-pt form-control-narrow" aria-label="Filter by status">
+        <option value="">All Statuses</option>
+        <option value="NEW">NEW</option>
+        <option value="IN_PROGRESS">IN_PROGRESS</option>
+        <option value="UNDER_REVIEW">UNDER_REVIEW</option>
+        <option value="ESCALATED">ESCALATED</option>
+        <option value="CLOSED">CLOSED</option>
+      </select>
+      <select id="case-archived-filter" class="form-control-pt form-control-narrow" aria-label="Filter by archive state">
+        <option value="false" selected>Active Cases</option>
+        <option value="true">Archived Cases</option>
+        <option value="all">Active &amp; Archived</option>
+      </select>
+      <button type="button" class="btn btn-primary btn-sm" id="case-search-btn">Search</button>
+    </div>
+
+    <div id="cases-error-banner" class="alert alert-error hidden" role="alert"></div>
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Case Ref</th>
+            <th>Subject</th>
+            <th>Sender</th>
+            <th>Priority</th>
+            <th>Created (UTC)</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="cases-table-body">
+          <tr>
+            <td colspan="7" class="meta-note">Loading cases...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pagination-bar">
+      <span class="meta-note" id="cases-pagination-info"></span>
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-secondary btn-sm" id="cases-prev-btn" disabled>Previous</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="cases-next-btn" disabled>Next</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Selected Case Detail Panel -->
+  <section class="workbench-card hidden" id="case-detail-section">
+    <div class="card-header">
+      <div>
+        <h2 id="case-detail-title">Case Detail</h2>
+        <span class="meta-note mono" id="case-detail-ref"></span>
+      </div>
+      <div class="d-flex gap-2 flex-wrap">
+        <a href="/workbench" class="btn btn-secondary btn-sm" id="case-open-parser-link">Open in Parser</a>
+        <a href="/auth" class="btn btn-secondary btn-sm" id="case-open-auth-link">Open in Auth</a>
+        <a href="/urls" class="btn btn-secondary btn-sm" id="case-open-urls-link">Open in URLs</a>
+        <a href="/attachments" class="btn btn-secondary btn-sm" id="case-open-attachments-link">Open in Attachments</a>
+        <a href="/yara" class="btn btn-secondary btn-sm" id="case-open-yara-link">Open in YARA</a>
+        <button type="button" class="btn btn-secondary btn-sm" id="case-archive-btn">Archive Case</button>
+        <button type="button" class="btn btn-secondary btn-sm hidden" id="case-restore-btn">Restore Case</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="case-detail-close-btn">Close</button>
+      </div>
+    </div>
+
+    <div id="case-detail-feedback" class="alert hidden" role="status"></div>
+
+    <div class="kv-grid" id="case-detail-meta"></div>
+
+    <div class="case-subsection">
+      <h3>Investigation Status &amp; Priority</h3>
+      <div class="case-toolbar">
+        <select id="case-status-select" class="form-control-pt form-control-narrow" aria-label="New case status"></select>
+        <button type="button" class="btn btn-primary btn-sm" id="case-status-update-btn">Update Status</button>
+        <select id="case-priority-select" class="form-control-pt form-control-narrow" aria-label="New case priority">
+          <option value="LOW">LOW</option>
+          <option value="MEDIUM">MEDIUM</option>
+          <option value="HIGH">HIGH</option>
+          <option value="CRITICAL">CRITICAL</option>
+        </select>
+        <button type="button" class="btn btn-secondary btn-sm" id="case-priority-update-btn">Update Priority</button>
+        <input type="text" id="case-action-actor" class="form-control-pt form-control-narrow" maxlength="100" placeholder="Analyst label (optional)" />
+      </div>
+    </div>
+
+    <div class="case-subsection">
+      <h3>Email Authentication (<code>GET /api/cases/&lt;id&gt;/auth</code>)</h3>
+      <div id="case-auth-summary" class="badge-list"></div>
+    </div>
+
+    <div class="case-subsection">
+      <h3>URL Analysis (<code>GET /api/cases/&lt;id&gt;/urls</code>)</h3>
+      <div id="case-url-summary" class="badge-list"></div>
+    </div>
+
+    <div class="case-subsection">
+      <h3>Attachment Inspection (<code>GET /api/cases/&lt;id&gt;/attachments</code>)</h3>
+      <div id="case-attachments-summary" class="badge-list"></div>
+    </div>
+
+    <div class="case-subsection">
+      <h3>YARA Detection (<code>GET /api/cases/&lt;id&gt;/yara</code>)</h3>
+      <div id="case-yara-summary" class="badge-list"></div>
+    </div>
+
+    <div class="case-subsection">
+      <h3>Findings</h3>
+      <div id="case-findings-list" class="badge-list"></div>
+    </div>
+
+    <div class="case-subsection">
+      <h3>Associated IOCs</h3>
+      <div id="case-iocs-list" class="table-wrap"></div>
+    </div>
+
+    <div class="case-subsection">
+      <h3>Analyst Notes</h3>
+      <p class="meta-note">Author labels are unverified local identifiers (authentication not enabled).</p>
+      <div id="case-notes-list" class="notes-list"></div>
+      <form id="case-note-form" class="note-form">
+        <input type="text" id="note-author-input" class="form-control-pt form-control-narrow" maxlength="100" placeholder="Analyst label (optional)" />
+        <textarea id="note-body-input" rows="3" maxlength="4000" placeholder="Record triage observations, evidence references, or next steps..."></textarea>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary btn-sm" id="note-submit-btn">Add Note</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="case-subsection">
+      <h3>Activity History</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Timestamp (UTC)</th>
+              <th>Action</th>
+              <th>Previous</th>
+              <th>New</th>
+              <th>Actor</th>
+            </tr>
+          </thead>
+          <tbody id="case-activity-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>document.body.classList.add('workbench-body');</script>
+<script src="{{ url_for('static', filename='js/staggered-menu.js') }}"></script>
+<script src="{{ url_for('static', filename='js/common.js') }}"></script>
+<script src="{{ url_for('static', filename='js/cases.js') }}"></script>
+{% endblock %}

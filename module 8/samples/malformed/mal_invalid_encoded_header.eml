@@ -1,0 +1,5 @@
+From: =?nonexistent-charset?B?U3VzcGljaW91cw==?= <weird@sender.example>
+To: victim@northwind.example
+Subject: =?utf-8?Q?Broken_=ZZ_Header?=
+
+Message with unknown charset and malformed RFC 2047 word.

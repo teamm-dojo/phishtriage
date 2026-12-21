@@ -1,0 +1,16 @@
+Return-Path: <alerts@unknown.example>
+Authentication-Results: mx.northwind.example;
+ spf=pass (mx.northwind.example: domain of alerts@unknown.example designates 198.51.100.40 as permitted sender) smtp.mailfrom=alerts@unknown.example;
+ dkim=fail reason="signature verification failed" header.d=bank.example header.s=default;
+ dmarc=fail (p=REJECT dis=NONE) header.from=bank.example
+Received: from relay.unknown.example ([198.51.100.40]) by mx.northwind.example
+ with ESMTPS id align001; Tue, 15 Jan 2024 11:05:00 +0000
+From: Example Bank <support@bank.example>
+To: customer@northwind.example
+Subject: Urgent Account Security Alert (Synthetic Alignment Mismatch)
+Date: Mon, 15 Jan 2024 11:05:00 +0000
+Message-ID: <dmarc-mismatch-001@bank.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+
+Synthetic example where SPF passes for unknown.example while visible From claims bank.example, causing DMARC failure due to domain alignment mismatch.
