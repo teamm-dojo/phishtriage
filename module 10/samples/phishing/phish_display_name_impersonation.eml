@@ -1,0 +1,13 @@
+Return-Path: <noreply@external-mail.invalid>
+Received: from host.external-mail.invalid ([198.51.100.77]) by
+ mx.northwind.example with ESMTP id p2; Tue, 15 Jan 2024 10:05:00 +0000
+From: Northwind IT Helpdesk <helpdesk@external-mail.invalid>
+To: taylor@northwind.example
+Subject: Urgent: Password Expiry Notice
+Date: Mon, 15 Jan 2024 10:00:00 +0000
+Message-ID: <phish-disp-002@external-mail.invalid>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+Your corporate password expires today. Contact IT Helpdesk immediately.

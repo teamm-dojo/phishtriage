@@ -1,0 +1,30 @@
+Return-Path: <dispatch@parcel-zip.invalid>
+Received: from mail.parcel-zip.invalid ([203.0.113.120]) by
+ mx.northwind.example with ESMTP id attz1; Tue, 15 Jan 2024 15:00:00 +0000
+From: Dispatch Desk <dispatch@parcel-zip.invalid>
+To: ops@northwind.example
+Subject: Shipping Bundle Attached (ZIP with Risky Inner Script)
+Date: Mon, 15 Jan 2024 15:00:00 +0000
+Message-ID: <att-zip-005@parcel-zip.invalid>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============5544332211009988776=="
+
+--===============5544332211009988776==
+Content-Type: text/plain; charset="utf-8"
+
+Synthetic ZIP archive containing a harmless text file and an inert .pdf.js script filename.
+
+--===============5544332211009988776==
+Content-Type: application/zip
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="shipping_bundle.zip"
+MIME-Version: 1.0
+
+UEsDBBQAAAAAAMp2lV3/acW9CgAAAAoAAAASAAAAaW52b2ljZV9ub3RpY2UudHh0SW5lcnQgdGV4
+dFBLAwQUAAAAAADKdpVdnTW02RoAAAAaAAAAFQAAAGludm9pY2Vfdmlld2VyLnBkZi5qcy8vIGlu
+ZXJ0IHN5bnRoZXRpYyBmaXh0dXJlUEsBAhQAFAAAAAAAynaVXf9pxb0KAAAACgAAABIAAAAAAAAA
+AAAAAIABAAAAAGludm9pY2Vfbm90aWNlLnR4dFBLAQIUABQAAAAAAMp2lV2dNbTZGgAAABoAAAAV
+AAAAAAAAAAAAAACAAToAAABpbnZvaWNlX3ZpZXdlci5wZGYuanNQSwUGAAAAAAIAAgCDAAAAhwAA
+AAAA
+
+--===============5544332211009988776==--

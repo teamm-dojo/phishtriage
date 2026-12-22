@@ -1,0 +1,96 @@
+{
+  "name": "PhishTriage Synthetic Threat Feed",
+  "version": "1.0",
+  "description": "Harmless synthetic indicators for offline Module 10 testing and demonstration.",
+  "indicators": [
+    {
+      "type": "domain",
+      "value": "credential-test.example.",
+      "classification": "phishing",
+      "confidence": 85,
+      "tags": ["synthetic", "credential-phishing"],
+      "description": "Synthetic phishing domain used in correlation tests."
+    },
+    {
+      "type": "domain",
+      "value": "verify-login.invalid",
+      "classification": "credential_phishing",
+      "confidence": 90,
+      "tags": ["synthetic", "login-lure"],
+      "description": "Matches sample email URL domain."
+    },
+    {
+      "type": "url",
+      "value": "https://verify-login.invalid/session",
+      "classification": "phishing",
+      "confidence": 92,
+      "tags": ["synthetic", "credential-harvest"],
+      "description": "Synthetic credential lure URL."
+    },
+    {
+      "type": "ipv4",
+      "value": "198.51.100.42",
+      "classification": "suspicious",
+      "confidence": 70,
+      "tags": ["synthetic", "documentation-ip"],
+      "description": "RFC 5737 documentation IP for offline matching."
+    },
+    {
+      "type": "ipv6",
+      "value": "2001:0db8:0000:0000:0000:0000:0000:0010",
+      "classification": "suspicious",
+      "confidence": 65,
+      "tags": ["synthetic", "ipv6-doc"],
+      "description": "RFC 3849 IPv6 documentation address (normalized to 2001:db8::10)."
+    },
+    {
+      "type": "email",
+      "value": "alerts@Phish-Lab.Example",
+      "classification": "impersonation",
+      "confidence": 75,
+      "tags": ["synthetic", "spoofing"],
+      "description": "Synthetic impersonation sender address."
+    },
+    {
+      "type": "sha256",
+      "value": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+      "classification": "suspicious",
+      "confidence": 80,
+      "tags": ["synthetic", "harmless-text-hash"],
+      "description": "SHA-256 of the harmless ASCII word 'hello'."
+    },
+    {
+      "type": "md5",
+      "value": "5d41402abc4b2a76b9719d911017c592",
+      "classification": "observed",
+      "confidence": 50,
+      "tags": ["synthetic", "harmless-text-hash"],
+      "description": "MD5 of the harmless ASCII word 'hello'."
+    },
+    {
+      "type": "sha1",
+      "value": "aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d",
+      "classification": "observed",
+      "confidence": 55,
+      "tags": ["synthetic", "harmless-text-hash"],
+      "description": "SHA-1 of the harmless ASCII word 'hello'."
+    },
+    {
+      "type": "domain",
+      "value": "expired-lure.example",
+      "classification": "phishing",
+      "confidence": 60,
+      "tags": ["synthetic", "expired"],
+      "expires_at": "2020-01-01T00:00:00Z",
+      "description": "Intentionally expired synthetic indicator for expiration matching tests."
+    },
+    {
+      "type": "domain",
+      "value": "conflict-source.example",
+      "classification": "phishing",
+      "confidence": 82,
+      "tags": ["synthetic", "conflict-demo"],
+      "description": "Classified as phishing here; classified differently in secondary synthetic feed."
+    }
+  ]
+}

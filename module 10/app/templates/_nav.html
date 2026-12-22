@@ -1,0 +1,25 @@
+<!-- Staggered Menu Mount -->
+<div id="staggered-menu-mount"></div>
+
+<!-- Shared Top Navigation Bar -->
+<header class="workbench-nav">
+  <div class="container workbench-nav-inner">
+    <div class="nav-left">
+      <a href="/" class="back-home-link" title="Return to Landing Page">
+        <i class="bi bi-arrow-left"></i>
+        <span>Home</span>
+      </a>
+      <div class="brand">
+        <span class="brand-badge">PT</span>
+        <div>
+          <h1>PhishTriage</h1>
+          <p class="subtitle">{{ page_subtitle or 'Modular Email Threat Triage' }}</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="d-flex align-items-center gap-3">
+      <div class="status-pill" id="health-status" title="Backend status">Checking API...</div>
+    </div>
+  </div>
+</header>

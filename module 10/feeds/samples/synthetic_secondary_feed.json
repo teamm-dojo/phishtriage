@@ -1,0 +1,23 @@
+{
+  "name": "PhishTriage Synthetic Secondary Feed",
+  "version": "1.0",
+  "description": "Secondary synthetic feed demonstrating multi-source attribution and conflicting classifications.",
+  "indicators": [
+    {
+      "type": "domain",
+      "value": "conflict-source.example",
+      "classification": "benign",
+      "confidence": 60,
+      "tags": ["synthetic", "conflict-demo", "allowlist-claim"],
+      "description": "Secondary feed classifies this synthetic domain as benign to exercise conflict preservation."
+    },
+    {
+      "type": "domain",
+      "value": "verify-login.invalid",
+      "classification": "credential_phishing",
+      "confidence": 85,
+      "tags": ["synthetic", "corroborated"],
+      "description": "Corroborates primary feed classification with separate source attribution."
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+Return-Path: <bounce@mailer-relay.invalid>
+Received: from relay2.northwind.example ([10.0.0.5]) by mx.northwind.example
+ with ESMTPS id p1b; Tue, 15 Jan 2024 10:02:30 +0000
+Received: from unknown-mailer.invalid ([203.0.113.45]) by
+ relay2.northwind.example with ESMTP id p1a; Tue, 15 Jan 2024 10:00:00 +0000
+From: Security Desk <alerts@portal-verify.example>
+Reply-To: support@account-check.invalid
+To: employee@northwind.example
+Subject: Action Required: Verify Your Corporate Account
+Date: Mon, 15 Jan 2024 10:00:00 +0000
+Message-ID: <phish-verify-001@portal-verify.example>
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="===============7424186474851232331=="
+
+--===============7424186474851232331==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Your mailbox requires re-verification within 2 hours: https://verify-login.in=
+valid/session
+
+--===============7424186474851232331==
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><body><p>Your mailbox requires verification. <a href=3D'https://verify-=
+login.invalid/session'>Verify Account</a></p></body></html>
+
+--===============7424186474851232331==--

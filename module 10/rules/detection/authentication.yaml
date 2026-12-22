@@ -1,0 +1,132 @@
+rules:
+  - id: AUTH_001
+    name: Reported SPF failure
+    description: Detects an SPF fail, softfail, or permerror reported in email authentication headers.
+    category: authentication
+    source_modules:
+      - 5
+    severity: MEDIUM
+    weight: 10
+    enabled: true
+    conditions:
+      all:
+        - field: authentication.spf.reported_result
+          operator: in
+          value:
+            - fail
+            - softfail
+            - permerror
+    evidence:
+      - authentication.spf.reported_result
+      - authentication.spf.authenticated_domain
+      - authentication.spf.source_header
+      - authentication.independent_verification
+    explanation: Email headers report an SPF failure or error. Because this value is parsed from received headers without independent SMTP-time verification, it is a suspicious indicator rather than standalone proof of phishing.
+    version: "1.0"
+    mitre_attack:
+      - T1566
+
+  - id: AUTH_002
+    name: Reported DKIM failure
+    description: Detects a DKIM fail or permerror reported in email authentication headers.
+    category: authentication
+    source_modules:
+      - 5
+    severity: MEDIUM
+    weight: 10
+    enabled: true
+    conditions:
+      all:
+        - field: authentication.dkim.reported_result
+          operator: in
+          value:
+            - fail
+            - permerror
+    evidence:
+      - authentication.dkim.reported_result
+      - authentication.dkim.signing_domains
+      - authentication.dkim.source_header
+      - authentication.independent_verification
+    explanation: Email headers report a DKIM failure or error, suggesting signature tampering or broken signing. Reported header results are not cryptographically re-verified offline and should be correlated with sender alignment and content.
+    version: "1.0"
+    mitre_attack:
+      - T1566
+
+  - id: AUTH_003
+    name: Reported DMARC failure
+    description: Detects a DMARC fail or permerror reported in Authentication-Results headers.
+    category: authentication
+    source_modules:
+      - 5
+    severity: MEDIUM
+    weight: 12
+    enabled: true
+    conditions:
+      all:
+        - field: authentication.dmarc.reported_result
+          operator: in
+          value:
+            - fail
+            - permerror
+    evidence:
+      - authentication.dmarc.reported_result
+      - authentication.dmarc.policy
+      - authentication.dmarc.alignment_status
+      - authentication.independent_verification
+    explanation: Email headers report a DMARC policy failure for the visible From domain. Reported DMARC outcomes are not independently verified in offline mode and do not alone prove malicious intent.
+    version: "1.0"
+    mitre_attack:
+      - T1566
+
+  - id: AUTH_004
+    name: DKIM signing-domain misalignment
+    description: Detects a DKIM-Signature whose signing domain does not align with the visible From domain.
+    category: authentication
+    source_modules:
+      - 5
+    severity: MEDIUM
+    weight: 10
+    enabled: true
+    conditions:
+      all:
+        - field: authentication.dmarc.dkim_aligned
+          operator: eq
+          value: false
+        - field: authentication.dkim.signature_count
+          operator: gt
+          value: 0
+    evidence:
+      - authentication.dmarc.dkim_aligned
+      - authentication.dkim.signing_domains
+      - authentication.dmarc.alignment_status
+    explanation: A DKIM signature is present, but its signing domain (d=) does not align with the visible From domain. Third-party mailers can legitimately sign unaligned messages, so evaluate alongside SPF, DMARC, and message lures.
+    version: "1.0"
+    mitre_attack:
+      - T1566
+
+  - id: AUTH_005
+    name: Conflicting or untrusted authentication evidence
+    description: Detects conflicting Authentication-Results headers or a reported DMARC pass contradicting unaligned domains.
+    category: authentication
+    source_modules:
+      - 5
+    severity: MEDIUM
+    weight: 14
+    enabled: true
+    conditions:
+      any:
+        - field: authentication.has_header_trust_warnings
+          operator: eq
+          value: true
+        - field: authentication.dmarc_pass_alignment_conflict
+          operator: eq
+          value: true
+    evidence:
+      - authentication.header_trust_warnings
+      - authentication.dmarc_pass_alignment_conflict
+      - authentication.dmarc.reported_result
+      - authentication.dmarc.alignment_status
+    explanation: Authentication headers either conflict with one another or claim dmarc=pass while parsed sender domains are unaligned. Forged upstream Authentication-Results headers can produce this anomaly.
+    version: "1.0"
+    mitre_attack:
+      - T1566

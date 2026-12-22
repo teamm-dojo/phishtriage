@@ -1,0 +1,5 @@
+Flask==3.0.2
+python-dotenv==1.0.1
+pytest==8.0.0
+yara-python==4.5.4
+PyYAML==6.0.5
