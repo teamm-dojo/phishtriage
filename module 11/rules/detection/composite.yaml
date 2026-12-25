@@ -1,0 +1,139 @@
+rules:
+  - id: COMP_001
+    name: Authentication anomaly with sender identity inconsistency
+    description: Correlates reported authentication failures or domain misalignment with header-level sender identity inconsistencies.
+    category: composite
+    source_modules:
+      - 2
+      - 5
+    severity: HIGH
+    weight: 22
+    enabled: true
+    conditions:
+      all:
+        - any:
+            - field: authentication.spf.reported_result
+              operator: in
+              value:
+                - fail
+                - softfail
+                - permerror
+            - field: authentication.dkim.reported_result
+              operator: in
+              value:
+                - fail
+                - permerror
+            - field: authentication.dmarc.reported_result
+              operator: in
+              value:
+                - fail
+                - permerror
+            - field: authentication.domain_alignment
+              operator: eq
+              value: mismatch
+        - any:
+            - field: headers.reply_to_domain_mismatch
+              operator: eq
+              value: true
+            - field: headers.return_path_domain_mismatch
+              operator: eq
+              value: true
+            - field: headers.multiple_from_addresses
+              operator: eq
+              value: true
+    evidence:
+      - headers.from_domain
+      - headers.mismatch_reasons
+      - authentication.spf.reported_result
+      - authentication.dkim.reported_result
+      - authentication.dmarc.reported_result
+      - authentication.domain_alignment
+    explanation: Both reported email authentication checks and RFC 5322 sender headers indicate identity inconsistency. This corroboration significantly increases spoofing suspicion compared to either indicator alone.
+    version: "1.0"
+    mitre_attack:
+      - T1566
+
+  - id: COMP_002
+    name: Suspicious URL combined with credential-request evidence
+    description: Correlates deceptive/obfuscated URL indicators with credential-request URL context or YARA credential-lure matches.
+    category: composite
+    source_modules:
+      - 6
+      - 8
+    severity: HIGH
+    weight: 24
+    enabled: true
+    conditions:
+      all:
+        - any:
+            - field: urls.ip_host_count
+              operator: gt
+              value: 0
+            - field: urls.punycode_count
+              operator: gt
+              value: 0
+            - field: urls.anchor_mismatch_count
+              operator: gt
+              value: 0
+            - field: urls.shortener_count
+              operator: gt
+              value: 0
+            - field: urls.unwrapped_count
+              operator: gt
+              value: 0
+        - any:
+            - field: urls.has_lure_keywords
+              operator: eq
+              value: true
+            - field: urls.has_insecure_http_lure
+              operator: eq
+              value: true
+            - field: urls.has_userinfo_trap
+              operator: eq
+              value: true
+            - field: yara.has_credential_lure_match
+              operator: eq
+              value: true
+    evidence:
+      - urls.defanged_samples
+      - urls.risk_flags
+      - urls.has_lure_keywords
+      - yara.has_credential_lure_match
+      - yara.matched_rule_ids
+    explanation: The email combines deceptive or obfuscated link structures with explicit credential-harvesting context. Together, these indicators strongly suggest a phishing lure targeting user credentials.
+    version: "1.0"
+    mitre_attack:
+      - T1566.002
+
+  - id: COMP_003
+    name: Suspicious attachment corroborated by same-attachment YARA match
+    description: Correlates structural attachment suspicion and a native YARA signature match on the exact same attachment.
+    category: composite
+    source_modules:
+      - 7
+      - 8
+    severity: CRITICAL
+    weight: 28
+    enabled: true
+    correlate_on: attachment
+    conditions:
+      all:
+        - field: attachment.is_suspicious
+          operator: eq
+          value: true
+        - field: attachment.has_yara_match
+          operator: eq
+          value: true
+    evidence:
+      - attachment.filename
+      - attachment.sha256
+      - attachment.risk_level
+      - attachment.risk_flags
+      - attachment.yara_status
+      - attachment.yara_rule_ids
+      - attachment.yara_max_severity
+    explanation: Static structural inspection (Module 07) and native YARA signature matching (Module 08) both flagged the exact same attachment (correlated by SHA-256 / target identity). Unrelated attachments are never combined to trigger this rule.
+    version: "1.0"
+    mitre_attack:
+      - T1566.001
+      - T1204.002

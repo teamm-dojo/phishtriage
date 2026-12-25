@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+{% block title %}PhishTriage — IOC Intelligence &amp; Correlation (Module 10){% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/staggered-menu.css') }}">
+{% endblock %}
+
+{% block content %}
+{% set active_page = 'iocs' %}
+{% set page_subtitle = 'Module 10 · IOC Extraction, Offline Feeds & Cross-Case Correlation' %}
+{% include "_nav.html" %}
+
+<main class="container mb-5">
+  <!-- KPI Overview -->
+  <section class="workbench-card" id="ioc-overview-card">
+    <div class="card-header">
+      <h2>IOC Intelligence Overview (<code>GET /api/iocs/stats</code>)</h2>
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-secondary btn-sm" id="ioc-index-cases-btn">Index Existing Cases</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="ioc-refresh-btn">Refresh</button>
+      </div>
+    </div>
+    <p class="meta-note">
+      Centralized offline indicator registry. All actionable URLs, domains, IPs, and email addresses are safely defanged and non-clickable. Extracted indicators are observables, not confirmed malicious IOCs. Risk scoring is reserved for Module 11.
+    </p>
+    <div class="summary-grid" id="ioc-stats-grid" style="margin-top: 12px;"></div>
+    <div class="case-subsection">
+      <h3>Indicator Type Distribution</h3>
+      <div id="ioc-type-distribution" class="badge-list"></div>
+    </div>
+    <div class="case-subsection">
+      <h3>Recently Observed Indicators</h3>
+      <div id="ioc-recent-list" class="badge-list"></div>
+    </div>
+    <div id="ioc-overview-feedback" class="alert hidden" role="status"></div>
+  </section>
+
+  <!-- IOC Inventory Table -->
+  <section class="workbench-card" id="ioc-inventory-card">
+    <div class="card-header">
+      <h2>IOC Registry Inventory (<code>GET /api/iocs</code>)</h2>
+      <a href="/api/iocs/export" class="btn btn-secondary btn-sm" id="ioc-export-csv-link">Export Safe CSV</a>
+    </div>
+
+    <div class="case-toolbar">
+      <input
+        type="search"
+        id="ioc-search-input"
+        class="form-control-pt"
+        maxlength="200"
+        placeholder="Search defanged/canonical value, IOC ID, or tag..."
+      />
+      <select id="ioc-type-filter" class="form-control-pt form-control-narrow" aria-label="Filter by indicator type">
+        <option value="">All Types</option>
+        <option value="ipv4">ipv4</option>
+        <option value="ipv6">ipv6</option>
+        <option value="domain">domain</option>
+        <option value="url">url</option>
+        <option value="email">email</option>
+        <option value="md5">md5</option>
+        <option value="sha1">sha1</option>
+        <option value="sha256">sha256</option>
+      </select>
+      <select id="ioc-class-filter" class="form-control-pt form-control-narrow" aria-label="Filter by classification">
+        <option value="">All Classifications</option>
+        <option value="observed">observed</option>
+        <option value="suspicious">suspicious</option>
+        <option value="feed_listed">feed_listed</option>
+        <option value="phishing">phishing</option>
+        <option value="malware">malware</option>
+        <option value="unknown">unknown</option>
+      </select>
+      <select id="ioc-feed-filter" class="form-control-pt form-control-narrow" aria-label="Filter by feed match">
+        <option value="">Any Feed Status</option>
+        <option value="true">Feed Listed Only</option>
+        <option value="false">Not In Feeds</option>
+      </select>
+      <select id="ioc-shared-filter" class="form-control-pt form-control-narrow" aria-label="Filter by case count">
+        <option value="0">All Indicators</option>
+        <option value="2">Shared (2+ Cases)</option>
+        <option value="3">Shared (3+ Cases)</option>
+      </select>
+      <select id="ioc-sort-select" class="form-control-pt form-control-narrow" aria-label="Sort indicators">
+        <option value="last_seen_at">Sort: Last Seen</option>
+        <option value="distinct_case_count">Sort: Case Count</option>
+        <option value="occurrence_count">Sort: Occurrences</option>
+        <option value="first_seen_at">Sort: First Seen</option>
+        <option value="indicator_type">Sort: Type</option>
+      </select>
+      <button type="button" class="btn btn-primary btn-sm" id="ioc-search-btn">Search</button>
+    </div>
+
+    <div id="ioc-inventory-error" class="alert alert-error hidden" role="alert"></div>
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Type</th>
+            <th>Defanged Value</th>
+            <th>Classification</th>
+            <th>Significance</th>
+            <th>Cases</th>
+            <th>Occ.</th>
+            <th>Feed</th>
+            <th>Last Seen</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="ioc-table-body">
+          <tr><td colspan="9" class="meta-note">Loading indicators...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pagination-bar">
+      <span class="meta-note" id="ioc-pagination-info"></span>
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-secondary btn-sm" id="ioc-prev-btn" disabled>Previous</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="ioc-next-btn" disabled>Next</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Expandable IOC Detail Panel -->
+  <section class="workbench-card hidden" id="ioc-detail-card">
+    <div class="card-header">
+      <div>
+        <h2 id="ioc-detail-title">Indicator Details</h2>
+        <span class="meta-note mono" id="ioc-detail-id"></span>
+      </div>
+      <button type="button" class="btn btn-ghost btn-sm" id="ioc-detail-close-btn">Close</button>
+    </div>
+    <div class="kv-grid" id="ioc-detail-meta"></div>
+
+    <div class="case-subsection">
+      <h3>Feed Matches &amp; Source Attribution</h3>
+      <div id="ioc-detail-feeds" class="badge-list"></div>
+    </div>
+
+    <div class="case-subsection">
+      <h3>Related Investigations</h3>
+      <div id="ioc-detail-cases" class="table-wrap"></div>
+    </div>
+
+    <div class="case-subsection">
+      <h3>Observed Provenance &amp; Occurrences</h3>
+      <div id="ioc-detail-occurrences" class="table-wrap"></div>
+    </div>
+  </section>
+
+  <!-- Offline Threat Intelligence Feeds -->
+  <section class="workbench-card" id="ioc-feeds-card">
+    <div class="card-header">
+      <h2>Offline Threat Intelligence Feeds (<code>POST /api/iocs/feeds/import</code>)</h2>
+      <span class="badge badge-info">Offline Only · JSON &amp; CSV</span>
+    </div>
+    <p class="meta-note">
+      Import harmless local synthetic threat feeds in JSON or CSV format. Remote URLs and external API calls are prohibited. Feed matches are attributed claims from the identified source, not independently verified verdicts.
+    </p>
+
+    <div class="case-toolbar" style="margin-top: 12px;">
+      <select id="bundled-feed-select" class="form-control-pt" aria-label="Select bundled synthetic feed">
+        <option value="">Select bundled synthetic feed...</option>
+      </select>
+      <select id="feed-import-mode" class="form-control-pt form-control-narrow" aria-label="Import mode">
+        <option value="strict">Strict (Rollback on Invalid)</option>
+        <option value="partial">Partial (Skip Invalid Rows)</option>
+      </select>
+      <button type="button" class="btn btn-primary btn-sm" id="import-bundled-feed-btn">Import Bundled Feed</button>
+    </div>
+
+    <form id="feed-upload-form" style="margin-top: 12px;">
+      <div class="case-toolbar">
+        <input type="file" id="feed-file-input" class="form-control-pt" accept=".json,.csv" aria-label="Upload JSON or CSV feed file" />
+        <input type="text" id="feed-name-input" class="form-control-pt form-control-narrow" maxlength="128" placeholder="Feed name (optional)" />
+        <input type="text" id="feed-version-input" class="form-control-pt form-control-narrow" maxlength="64" placeholder="Version (optional)" />
+        <button type="submit" class="btn btn-secondary btn-sm" id="feed-upload-btn">Upload &amp; Import</button>
+      </div>
+    </form>
+
+    <div id="feed-import-feedback" class="alert hidden" role="status"></div>
+    <div id="feed-import-summary" class="summary-grid hidden" style="margin-top: 12px;"></div>
+
+    <div class="case-subsection">
+      <h3>Imported Feeds</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Version</th>
+              <th>Format</th>
+              <th>Indicators</th>
+              <th>Updated (UTC)</th>
+            </tr>
+          </thead>
+          <tbody id="feeds-table-body">
+            <tr><td colspan="5" class="meta-note">No feeds imported yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>document.body.classList.add('workbench-body');</script>
+<script src="{{ url_for('static', filename='js/staggered-menu.js') }}"></script>
+<script src="{{ url_for('static', filename='js/common.js') }}"></script>
+<script src="{{ url_for('static', filename='js/ioc.js') }}"></script>
+{% endblock %}

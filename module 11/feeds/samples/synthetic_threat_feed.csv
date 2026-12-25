@@ -1,0 +1,7 @@
+type,value,classification,confidence,tags,expires_at,description
+domain,csv-lure.example,phishing,88,synthetic;csv-feed,2030-01-01T00:00:00Z,Synthetic phishing domain from CSV feed
+url,https://csv-lure.example/login?step=1,credential_phishing,91,synthetic;csv-feed;url,2030-01-01T00:00:00Z,Synthetic lure URL with query param preserved
+ipv4,203.0.113.77,suspicious,72,synthetic;documentation-ip,2030-01-01T00:00:00Z,RFC 5737 documentation IP
+email,Helpdesk@csv-lure.example,impersonation,78,synthetic;email,2030-01-01T00:00:00Z,Synthetic email preserving local-part case
+domain,old-csv-indicator.example,spam,40,synthetic;expired,2021-06-01T00:00:00Z,Intentionally expired CSV indicator
+sha256,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,observed,20,synthetic;empty-bytes,,SHA-256 of empty bytes for harmless correlation testing

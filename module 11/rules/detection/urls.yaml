@@ -1,0 +1,127 @@
+rules:
+  - id: URL_001
+    name: IP-address-based URL
+    description: Detects one or more extracted URLs using a raw or obfuscated IP address as the host.
+    category: urls
+    source_modules:
+      - 6
+    severity: MEDIUM
+    weight: 14
+    enabled: true
+    conditions:
+      all:
+        - field: urls.ip_host_count
+          operator: gt
+          value: 0
+    evidence:
+      - urls.ip_host_count
+      - urls.defanged_samples
+    explanation: Legitimate organizations rarely direct email recipients to raw IP-address URLs. Phishing campaigns often use raw or integer/hex-encoded IP hosts to bypass domain-based filtering. All displayed URLs are defanged.
+    version: "1.0"
+    mitre_attack:
+      - T1566.002
+
+  - id: URL_002
+    name: Suspicious Punycode or non-ASCII domain deception
+    description: Detects IDNA Punycode (xn--) or non-ASCII hostnames that may indicate homograph spoofing.
+    category: urls
+    source_modules:
+      - 6
+    severity: MEDIUM
+    weight: 14
+    enabled: true
+    conditions:
+      all:
+        - field: urls.punycode_count
+          operator: gt
+          value: 0
+    evidence:
+      - urls.punycode_count
+      - urls.defanged_samples
+    explanation: Internationalized or Punycode-encoded domains can visually imitate trusted brands using lookalike Unicode characters. Verify the decoded domain offline before allowing user access.
+    version: "1.0"
+    mitre_attack:
+      - T1566.002
+
+  - id: URL_003
+    name: HTML anchor text and destination mismatch
+    description: Detects HTML links whose displayed URL or domain differs from the actual href destination domain.
+    category: urls
+    source_modules:
+      - 6
+    severity: HIGH
+    weight: 18
+    enabled: true
+    conditions:
+      all:
+        - field: urls.anchor_mismatch_count
+          operator: gt
+          value: 0
+    evidence:
+      - urls.anchor_mismatch_count
+      - urls.defanged_samples
+      - urls.risk_flags
+    explanation: At least one HTML link displays a domain or URL in its visible text that does not align with its actual href destination. This deceptive link presentation is a strong phishing indicator.
+    version: "1.0"
+    mitre_attack:
+      - T1566.002
+
+  - id: URL_004
+    name: Suspicious redirect wrapper or URL shortener
+    description: Detects known URL shortening services or unwrapped redirect wrappers (e.g., SafeLinks or open-redirect parameters).
+    category: urls
+    source_modules:
+      - 6
+    severity: LOW
+    weight: 8
+    enabled: true
+    conditions:
+      any:
+        - field: urls.shortener_count
+          operator: gt
+          value: 0
+        - field: urls.unwrapped_count
+          operator: gt
+          value: 0
+    evidence:
+      - urls.shortener_count
+      - urls.unwrapped_count
+      - urls.defanged_samples
+    explanation: URL shorteners and redirect wrappers obscure the final destination host. Note that enterprise gateways also wrap legitimate links, so treat this indicator as low severity unless corroborated.
+    version: "1.0"
+    mitre_attack:
+      - T1566.002
+
+  - id: URL_005
+    name: Suspicious credential-request URL context
+    description: Detects external lure keywords, insecure HTTP credential paths, userinfo '@' traps, or suspicious URL schemes.
+    category: urls
+    source_modules:
+      - 6
+    severity: MEDIUM
+    weight: 14
+    enabled: true
+    conditions:
+      any:
+        - field: urls.has_lure_keywords
+          operator: eq
+          value: true
+        - field: urls.has_insecure_http_lure
+          operator: eq
+          value: true
+        - field: urls.has_suspicious_scheme
+          operator: eq
+          value: true
+        - field: urls.has_userinfo_trap
+          operator: eq
+          value: true
+    evidence:
+      - urls.has_lure_keywords
+      - urls.has_insecure_http_lure
+      - urls.has_suspicious_scheme
+      - urls.has_userinfo_trap
+      - urls.defanged_samples
+    explanation: Extracted URLs contain credential/account lure context on an external or insecure HTTP path, a deceptive userinfo '@' authority trap, or a risky scheme (javascript:/data:/vbscript:/file:).
+    version: "1.0"
+    mitre_attack:
+      - T1566.002

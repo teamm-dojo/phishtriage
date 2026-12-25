@@ -1,0 +1,27 @@
+Return-Path: <bounce@bulk-mailer.invalid>
+Received: from sender.bulk-mailer.invalid ([198.51.100.24]) by
+ mx.northwind.example with ESMTP id p4; Tue, 15 Jan 2024 10:25:00 +0000
+From: Cloud Drive <noreply@fileshare.example>
+To: alex@northwind.example
+Subject: Document Shared With You: Q1-Bonus.pdf
+Date: Mon, 15 Jan 2024 10:00:00 +0000
+Message-ID: <phish-anchor-004@fileshare.example>
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="===============0272559854326230245=="
+
+--===============0272559854326230245==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+A document was shared with you. Open https://login-redirect.invalid/doc
+
+--===============0272559854326230245==
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><body><p>Open <a href=3D'https://login-redirect.invalid/doc'>https://dr=
+ive.northwind.example/shared/Q1-Bonus.pdf</a></p></body></html>
+
+--===============0272559854326230245==--

@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}PhishTriage — YARA Detection Engine (Module 08){% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/staggered-menu.css') }}">
+{% endblock %}
+
+{% block content %}
+{% set active_page = 'yara' %}
+{% set page_subtitle = 'Module 08 · Native YARA Pattern Detection (Offline & In-Memory)' %}
+{% include "_nav.html" %}
+
+<main class="container mb-5">
+  <!-- Engine Status & Rule Inventory Header -->
+  <section class="workbench-card" id="yara-status-card">
+    <div class="card-header">
+      <h2>Native YARA Engine Status (<code>GET /api/yara/rules</code>)</h2>
+      <span class="badge badge-muted" id="yara-availability-badge">Checking...</span>
+    </div>
+    <p class="meta-note">
+      Bundled defensive YARA rules are compiled once at startup and run strictly offline in memory with a 5-second native timeout per scan. No attachments are executed or written to disk.
+    </p>
+    <div class="summary-grid" id="yara-engine-stats" style="margin-top: 12px;"></div>
+    <div id="yara-inventory-error" class="alert alert-error hidden" role="alert"></div>
+  </section>
+
+  <!-- Scan Form -->
+  <section class="workbench-card">
+    <div class="card-header">
+      <h2>Scan Email or Attachment (<code>POST /api/yara/scan</code>)</h2>
+      <button type="button" class="btn btn-secondary btn-sm" id="yara-load-sample-btn">Load Sample Email</button>
+    </div>
+
+    <form id="yara-scan-form">
+      <div class="case-toolbar">
+        <input type="file" id="yara-file-input" class="form-control-pt" aria-label="Upload .eml or attachment file" />
+        <select id="yara-input-type" class="form-control-pt form-control-narrow" aria-label="Upload input mode">
+          <option value="auto" selected>Auto-detect (.eml vs attachment)</option>
+          <option value="email">Treat file as .eml email</option>
+          <option value="attachment">Treat file as standalone attachment</option>
+        </select>
+      </div>
+      <textarea
+        id="yara-raw-email"
+        rows="7"
+        placeholder="Or paste raw RFC 5322 email source to scan headers, plain-text body, HTML body, raw bytes, and decoded attachments..."
+      ></textarea>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" id="yara-submit-btn">Run YARA Scan</button>
+        <button type="button" class="btn btn-ghost" id="yara-clear-btn">Clear</button>
+      </div>
+    </form>
+
+    <div id="yara-error-banner" class="alert alert-error hidden" role="alert"></div>
+  </section>
+
+  <!-- Scan Results Card -->
+  <section class="workbench-card hidden" id="yara-results-card">
+    <div class="card-header">
+      <h2>YARA Scan Results</h2>
+      <span class="badge badge-muted" id="yara-result-status-badge">—</span>
+    </div>
+    <p class="meta-note mono" id="yara-guardrails-note"></p>
+    <div class="summary-grid" id="yara-summary-grid" style="margin-top: 12px;"></div>
+
+    <div id="yara-warnings-box" class="alert alert-error hidden" role="status"></div>
+
+    <div class="case-subsection">
+      <h3>Matched Rules &amp; Supporting Evidence</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Severity</th>
+              <th>Rule ID / Namespace</th>
+              <th>Target / Filename</th>
+              <th>Strings &amp; Offsets</th>
+              <th>Bounded Evidence</th>
+              <th>Analyst Explanation</th>
+              <th>Duration</th>
+            </tr>
+          </thead>
+          <tbody id="yara-matches-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="case-subsection">
+      <h3>Scanned &amp; Skipped Targets</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Target Type</th>
+              <th>Target ID / Filename</th>
+              <th>Status</th>
+              <th>Size</th>
+              <th>Matches</th>
+              <th>Duration</th>
+              <th>Notes / Warnings</th>
+            </tr>
+          </thead>
+          <tbody id="yara-targets-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Rule Inventory Catalog -->
+  <section class="workbench-card">
+    <div class="card-header">
+      <h2>Bundled Rule Inventory (Read-Only)</h2>
+      <button type="button" class="btn btn-secondary btn-sm" id="yara-refresh-rules-btn">Refresh Inventory</button>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Rule ID</th>
+            <th>Scan Target</th>
+            <th>Severity</th>
+            <th>Version</th>
+            <th>File</th>
+            <th>Description</th>
+          </tr>
+        </thead>
+        <tbody id="yara-rules-body">
+          <tr><td colspan="6" class="meta-note">Loading YARA rules...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>document.body.classList.add('workbench-body');</script>
+<script src="{{ url_for('static', filename='js/staggered-menu.js') }}"></script>
+<script src="{{ url_for('static', filename='js/common.js') }}"></script>
+<script src="{{ url_for('static', filename='js/yara.js') }}"></script>
+{% endblock %}
