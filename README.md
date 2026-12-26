@@ -13,3 +13,4 @@ Phishing email header and attachment triage workbench.
 - [`module 9/`](./module%209/) — Module 09: Explainable YAML Detection Rule Engine (includes Modules 01–08)
 - [`module 10/`](./module%2010/) — Module 10: IOC Extraction and Correlation Engine (includes Modules 01–09)
 - [`module 11/`](./module%2011/) — Module 11: Risk Scoring Engine, AgentRelay Router & SourceStack Phishing Alerts (includes Modules 01–10)
+- [`module 12/`](./module%2012/) — Module 12: SOC Escalation Advisor, Containment Playbooks & User Advisory Drafts (includes Modules 01–11)
