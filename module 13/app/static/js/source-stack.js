@@ -470,6 +470,10 @@
         if (!mount) return;
         instance = createSourceStack(mount, { width: 348, iconSize: 26, overlap: 9 });
         refreshAlerts({ autoOpen: false });
+        // Refresh periodically so background Gmail IMAP discoveries appear in the alert stack
+        window.setInterval(function () {
+            refreshAlerts({ autoOpen: false });
+        }, 30000);
     }
 
     window.PhishTriageAlerts = {

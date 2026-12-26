@@ -78,6 +78,32 @@
       </div>
     </div>
 
+    <!-- Gmail IMAP Live Sync & Background Auto-Poller -->
+    <div class="ingestion-panel" id="imap-sync-panel" style="margin-top: 16px;">
+      <div class="card-header" style="padding: 0 0 8px 0; border: none;">
+        <h3>Gmail IMAP Auto-Triage (<code>POST /api/ingestion/imap/sync</code>)</h3>
+        <span class="badge badge-muted" id="imap-status-badge">Loading IMAP status...</span>
+      </div>
+      <p class="meta-note" id="imap-status-summary">
+        Read-only IMAP over TLS (<code>imap.gmail.com:993</code>, <code>INBOX UNSEEN</code>). New unread emails automatically persist as Cases, run all 12 triage modules, skip duplicates by SHA-256, and populate Dashboard alerts without modifying Gmail read flags.
+      </p>
+      <div class="case-toolbar">
+        <input type="email" id="imap-username-input" class="form-control-pt" autocomplete="off" placeholder="Gmail address (optional if set in .env)" aria-label="Gmail address" />
+        <input type="password" id="imap-password-input" class="form-control-pt" autocomplete="off" placeholder="16-char Gmail App Password (optional if set in .env)" aria-label="Gmail App Password" />
+        <input type="text" id="imap-mailbox-input" class="form-control-pt form-control-narrow" value="INBOX" placeholder="Mailbox (INBOX)" aria-label="IMAP mailbox folder" />
+        <input type="number" id="imap-interval-input" class="form-control-pt form-control-narrow" min="15" max="3600" value="60" placeholder="Poll sec (60)" aria-label="Poll interval seconds" />
+      </div>
+      <div class="case-toolbar">
+        <button type="button" class="btn btn-secondary btn-sm" id="imap-test-btn">Test Connection</button>
+        <button type="button" class="btn btn-primary btn-sm" id="imap-sync-btn">Sync Gmail Inbox Now</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="imap-poll-start-btn">Start Auto-Poll</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="imap-poll-stop-btn">Pause Auto-Poll</button>
+      </div>
+      <p class="meta-note">
+        Requires 2-Step Verification and a Google App Password (kept in <code>.env</code> locally or runtime memory only — never persisted in SQLite or logs).
+      </p>
+    </div>
+
     <div id="ingestion-error-banner" class="alert alert-error hidden" role="alert"></div>
     <div id="ingestion-status-banner" class="alert alert-ok hidden" role="status"></div>
 

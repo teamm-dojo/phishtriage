@@ -15,7 +15,7 @@ from app.ioc import IOCExtractor, IOCRepository
 from app.scoring import RiskScoringEngine, ScoringService
 from app.ingestion.eml_reader import read_eml_bytes
 from app.urls import analyze_email_urls
-from app.ingestion.exceptions import ValidationError
+from app.ingestion.exceptions import IngestionError, ValidationError
 from app.ingestion.mbox_reader import open_mbox_entries
 from app.ingestion.models import (
     DuplicateInfo,
@@ -23,6 +23,7 @@ from app.ingestion.models import (
     IngestionBatchResult,
     IngestionLimits,
     SOURCE_EML_FILE,
+    SOURCE_IMAP,
     SOURCE_MBOX_FILE,
     SOURCE_RAW_EMAIL,
     SOURCE_SYNTHETIC_SAMPLE,
@@ -591,3 +592,66 @@ class IngestionService:
 
         result.source_name = descriptor.id
         return result
+
+    def ingest_imap_messages(
+        self,
+        raw_messages: list[bytes],
+        *,
+        source_name: str = "imap.gmail.com/INBOX",
+        total_discovered: int | None = None,
+        save_as_case: bool = True,
+        include_parsed_email: bool = False,
+        priority: str = "MEDIUM",
+        actor: str | None = "gmail-imap-poller",
+        skip_duplicates: bool = True,
+        extra_warnings: list[str] | None = None,
+    ) -> IngestionBatchResult:
+        """Ingest raw RFC 5322 messages fetched from an IMAP mailbox into PhishTriage."""
+        start = time.perf_counter()
+        batch_id = _new_batch_id()
+        seen_in_batch: set[str] = set()
+        items: list[IngestedMessageResult] = []
+        batch_warnings: list[str] = list(extra_warnings or [])
+
+        for idx, raw_bytes in enumerate(raw_messages, start=1):
+            try:
+                validate_raw_size(
+                    len(raw_bytes),
+                    max_bytes=self._limits.max_message_bytes,
+                    label="IMAP message",
+                )
+            except IngestionError as exc:
+                items.append(
+                    IngestedMessageResult(
+                        index=idx,
+                        status="FAILED",
+                        raw_size_bytes=len(raw_bytes),
+                        error=str(exc),
+                    )
+                )
+                continue
+
+            items.append(
+                self._process_single_message(
+                    index=idx,
+                    raw_bytes=raw_bytes,
+                    seen_in_batch=seen_in_batch,
+                    save_as_case=save_as_case,
+                    include_parsed_email=include_parsed_email,
+                    priority=priority,
+                    actor=actor,
+                    skip_duplicates=skip_duplicates,
+                )
+            )
+
+        discovered = total_discovered if total_discovered is not None else len(raw_messages)
+        return self._build_batch_result(
+            batch_id=batch_id,
+            source_type=SOURCE_IMAP,
+            source_name=source_name,
+            total_discovered=discovered,
+            truncated=discovered > len(raw_messages),
+            start_time=start,
+            items=items,
+            warnings=batch_warnings,
+        )

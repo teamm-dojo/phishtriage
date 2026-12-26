@@ -1,39 +1,40 @@
 {% extends "base.html" %}
-{% block title %}PhishTriage — Analyst Dashboard &amp; Reports (Module 13){% endblock %}
+{% block title %}PhishTriage — Dashboard{% endblock %}
 
 {% block head %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/staggered-menu.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/reactbits-ui.css', v='13.4') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/magic-bento.css', v='13.4') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css', v='13.4') }}">
 {% endblock %}
 
 {% block content %}
 {% set active_page = 'dashboard' %}
-{% set page_subtitle = 'Module 13 · Multi-Panel 10-Domain Analyst Workbench & Report Exports' %}
+{% set page_subtitle = 'Triage Dashboard' %}
 {% include "_nav.html" %}
 
 <main class="container dashboard-container mb-5">
-  <!-- Overview KPI Strip -->
+  <!-- Minimal Header & 3 Key Numbers -->
   <section class="workbench-card" id="dashboard-overview-card">
     <div class="card-header">
       <div>
-        <h2>SOC Analyst Dashboard (<code>GET /api/dashboard/overview</code>)</h2>
-        <span class="meta-note">Unified 10-domain workspace combining Modules 01–12 with escaped, defanged MD / HTML / JSON reporting.</span>
+        <h2 style="font-size: 1.15rem;">Email Triage Dashboard</h2>
+        <span class="meta-note">Review flagged emails, take action, and download safe reports.</span>
       </div>
-      <div class="d-flex gap-2 flex-wrap">
-        <a href="/workbench" class="btn btn-secondary btn-sm">Parser Workbench</a>
-        <button type="button" class="btn btn-secondary btn-sm" id="dash-refresh-btn">Refresh Overview</button>
+      <div class="d-flex gap-2 flex-wrap align-items-center">
+        <span id="dash-imap-status-mount" aria-live="polite"></span>
+        <button type="button" class="btn btn-primary btn-sm" id="dash-imap-sync-btn">Sync Gmail</button>
       </div>
     </div>
-    <div class="dashboard-kpi-strip" id="dash-kpi-strip"></div>
+    <div id="dash-magic-bento" style="margin-top: 12px;"></div>
     <div id="dash-global-feedback" class="alert hidden" role="status"></div>
   </section>
 
-  <!-- Two-Column Analyst Workbench -->
+  <!-- Two-Column Simple Workspace -->
   <div class="dashboard-layout">
-    <!-- Left Rail: Case Queue, History & Samples Tabs -->
+    <!-- Left Rail: Inbox Queue, History & Test Samples -->
     <aside class="workbench-card" id="dash-rail-card" aria-label="Case Queue, History and Samples">
-      <div class="card-header" style="margin-bottom: 10px;">
-        <h2>Triage Workspace</h2>
+      <div class="dash-rail-header">
         <div class="wb-segment-track" role="tablist" aria-label="Workspace tabs">
           <button type="button" class="wb-segment-btn active" role="tab" aria-selected="true" data-rail-tab="queue" id="tab-rail-queue">Case Queue</button>
           <button type="button" class="wb-segment-btn" role="tab" aria-selected="false" data-rail-tab="history" id="tab-rail-history">History</button>
@@ -41,116 +42,85 @@
         </div>
       </div>
 
-      <!-- Queue Tab Panel -->
+      <!-- Queue Tab Panel (single search box only) -->
       <div id="rail-panel-queue">
-        <div class="case-toolbar">
-          <input type="search" id="dash-queue-search" class="form-control-pt" maxlength="200" placeholder="Search subject, sender, ref, SHA-256..." aria-label="Search active case queue" />
-        </div>
-        <div class="case-toolbar">
-          <select id="dash-queue-status" class="form-control-pt" aria-label="Filter queue by status">
-            <option value="">All Active Statuses</option>
-            <option value="NEW">NEW</option>
-            <option value="IN_PROGRESS">IN_PROGRESS</option>
-            <option value="UNDER_REVIEW">UNDER_REVIEW</option>
-            <option value="ESCALATED">ESCALATED</option>
-            <option value="CLOSED">CLOSED</option>
-          </select>
-          <select id="dash-queue-priority" class="form-control-pt" aria-label="Filter queue by priority">
-            <option value="">All Priorities</option>
-            <option value="CRITICAL">CRITICAL</option>
-            <option value="HIGH">HIGH</option>
-            <option value="MEDIUM">MEDIUM</option>
-            <option value="LOW">LOW</option>
-          </select>
+        <div class="case-toolbar" style="margin-bottom: 10px;">
+          <input type="search" id="dash-queue-search" class="form-control-pt" maxlength="200" placeholder="Search subject or sender..." aria-label="Search emails" />
         </div>
         <div id="dash-queue-list" class="rail-list"></div>
       </div>
 
       <!-- History Tab Panel -->
       <div id="rail-panel-history" class="hidden">
-        <div class="case-toolbar">
-          <select id="dash-history-archive" class="form-control-pt" aria-label="Filter history archive scope">
-            <option value="all" selected>Active &amp; Archived History</option>
-            <option value="true">Archived Only</option>
-            <option value="false">Active Only</option>
-          </select>
-          <button type="button" class="btn btn-secondary btn-sm" id="dash-history-reload-btn">Reload</button>
-        </div>
         <div id="dash-history-list" class="rail-list"></div>
       </div>
 
       <!-- Samples Tab Panel -->
       <div id="rail-panel-samples" class="hidden">
-        <div class="case-toolbar">
-          <select id="dash-sample-category" class="form-control-pt" aria-label="Filter synthetic samples by category">
-            <option value="">All Sample Categories</option>
-            <option value="phishing">Phishing</option>
-            <option value="bec">BEC</option>
-            <option value="attachments">Attachments</option>
-            <option value="benign">Benign</option>
-            <option value="malformed">Malformed</option>
-            <option value="mailboxes">Mailboxes</option>
-          </select>
-        </div>
-        <p class="meta-note">Ingesting a synthetic sample saves case(s) cleanly and opens the first generated case in the 10-domain inspector.</p>
         <div id="dash-samples-list" class="rail-list"></div>
       </div>
     </aside>
 
-    <!-- Right Inspector: Multi-Panel 10-Domain View + Notes/Status + Reports -->
-    <section class="workbench-card" id="dash-inspector-card" aria-label="Multi-panel case inspector">
+    <!-- Right Inspector: Verdict First + Simple Actions + 3 Clean Tabs -->
+    <section class="workbench-card" id="dash-inspector-card" aria-label="Email Inspector">
       <div id="dash-inspector-empty" class="dashboard-empty-state">
-        <h3 style="margin-top: 0;">Select a Case or Ingest a Sample</h3>
-        <p class="meta-note">Choose any case from <strong>Case Queue</strong> or <strong>History</strong>, or run an offline fixture from the <strong>Samples</strong> tab to inspect all 10 analysis domains and export Markdown, Printable HTML, or JSON reports.</p>
+        <h3 style="margin-top: 0; color: #f8fafc;">No Email Selected</h3>
+        <p class="meta-note">Click an email on the left or press <strong>Sync Gmail</strong> to inspect.</p>
       </div>
 
       <div id="dash-inspector-content" class="hidden">
-        <div class="card-header">
-          <div>
-            <h2 id="dash-case-title">Case Inspector</h2>
-            <div class="queue-item-meta mono" id="dash-case-subtitle"></div>
+        <!-- Clear Verdict Banner -->
+        <div class="verdict-hero" id="dash-verdict-hero">
+          <div class="verdict-score-ring" id="dash-score-ring" aria-label="Risk score">
+            <svg class="verdict-score-arc" viewBox="0 0 84 84" width="84" height="84" aria-hidden="true">
+              <circle class="verdict-arc-track" cx="42" cy="42" r="36" />
+              <circle class="verdict-arc-fill" id="dash-score-arc" cx="42" cy="42" r="36" pathLength="100" />
+            </svg>
+            <div class="verdict-score-center">
+              <span class="verdict-score-num" id="dash-score-num">0</span>
+              <span class="verdict-score-sub">/ 100</span>
+            </div>
+          </div>
+
+          <div class="verdict-summary-col">
+            <div class="verdict-kicker-row">
+              <span class="badge badge-danger" id="dash-verdict-band-pill">HIGH RISK</span>
+              <span class="badge badge-info" id="dash-verdict-class-pill">Phishing</span>
+              <span class="badge badge-warn" id="dash-verdict-tier-pill">Tier 3</span>
+            </div>
+            <h2 class="verdict-subject" id="dash-case-title">Email Subject</h2>
+            <div class="verdict-sender-line" id="dash-case-subtitle">From sender</div>
+            <p class="verdict-plain-reason" id="dash-plain-reason"></p>
+          </div>
+        </div>
+
+        <!-- Simple 2-Control Action Strip -->
+        <div class="action-strip">
+          <div class="quick-workflow-group">
+            <select id="dash-quick-status" class="form-control-pt form-control-compact" aria-label="Change case status"></select>
+            <button type="button" class="btn btn-primary btn-sm" id="dash-quick-status-btn">Save Status</button>
           </div>
           <div class="export-bar">
-            <button type="button" class="btn btn-secondary btn-sm" id="btn-preview-md">Preview MD</button>
-            <button type="button" class="btn btn-secondary btn-sm" id="btn-preview-json">Preview JSON</button>
-            <a href="#" class="btn btn-secondary btn-sm" id="btn-download-md" download>Export .md</a>
-            <a href="#" class="btn btn-secondary btn-sm" id="btn-download-json" download>Export .json</a>
-            <a href="#" class="btn btn-primary btn-sm" id="btn-open-html" target="_blank" rel="noopener noreferrer">Printable HTML</a>
+            <select id="dash-report-format" class="form-control-pt form-control-compact" aria-label="Report format">
+              <option value="html">Printable HTML Report</option>
+              <option value="markdown">Markdown (.md)</option>
+              <option value="json">JSON (.json)</option>
+            </select>
+            <a href="#" class="btn btn-secondary btn-sm" id="dash-report-go" target="_blank" rel="noopener noreferrer">Open Report</a>
           </div>
         </div>
 
         <div id="dash-inspector-feedback" class="alert hidden" role="status"></div>
 
-        <!-- Executive Summary Badges -->
-        <div class="badge-list" id="dash-case-badges" style="margin-bottom: 12px;"></div>
-
-        <!-- Optional Inline Report Preview -->
-        <div id="dash-report-preview-box" class="report-preview-box hidden">
-          <div class="card-header" style="margin-bottom: 8px;">
-            <strong id="dash-report-preview-title">Report Preview</strong>
-            <button type="button" class="btn btn-ghost btn-sm" id="btn-close-preview">Close Preview</button>
-          </div>
-          <pre class="code-box" id="dash-report-preview-body"></pre>
-        </div>
-
-        <!-- 10-Domain View Switcher -->
+        <!-- Simple 3-Tab Switcher -->
         <div class="domain-tabs-wrap">
-          <div class="wb-segment-track" id="dash-domain-tabs" role="tablist" aria-label="10 Analysis Domains">
-            <button type="button" class="wb-segment-btn active" data-domain-tab="all" role="tab" aria-selected="true">All 10 Domains</button>
-            <button type="button" class="wb-segment-btn" data-domain-tab="parser" role="tab" aria-selected="false">1. Parser</button>
-            <button type="button" class="wb-segment-btn" data-domain-tab="auth" role="tab" aria-selected="false">2. Auth</button>
-            <button type="button" class="wb-segment-btn" data-domain-tab="urls" role="tab" aria-selected="false">3. URLs</button>
-            <button type="button" class="wb-segment-btn" data-domain-tab="attachments" role="tab" aria-selected="false">4. Attachments</button>
-            <button type="button" class="wb-segment-btn" data-domain-tab="yara" role="tab" aria-selected="false">5. YARA</button>
-            <button type="button" class="wb-segment-btn" data-domain-tab="rules" role="tab" aria-selected="false">6. Rules</button>
-            <button type="button" class="wb-segment-btn" data-domain-tab="iocs" role="tab" aria-selected="false">7. IOCs</button>
-            <button type="button" class="wb-segment-btn" data-domain-tab="scoring" role="tab" aria-selected="false">8. Risk Score</button>
-            <button type="button" class="wb-segment-btn" data-domain-tab="escalation" role="tab" aria-selected="false">9. Escalation</button>
-            <button type="button" class="wb-segment-btn" data-domain-tab="workflow" role="tab" aria-selected="false">10. Notes &amp; Status</button>
+          <div class="wb-segment-track" id="dash-domain-tabs" role="tablist" aria-label="Dashboard views">
+            <button type="button" class="wb-segment-btn active" data-domain-tab="summary" role="tab" aria-selected="true">Summary</button>
+            <button type="button" class="wb-segment-btn" data-domain-tab="details" role="tab" aria-selected="false">Details</button>
+            <button type="button" class="wb-segment-btn" data-domain-tab="all" role="tab" aria-selected="false">All 10 Domains</button>
           </div>
         </div>
 
-        <!-- 10 Domain Panels Container -->
         <div id="dash-domain-panels" class="domain-panels-grid"></div>
       </div>
     </section>
@@ -161,6 +131,8 @@
 {% block scripts %}
 <script>document.body.classList.add('workbench-body');</script>
 <script src="{{ url_for('static', filename='js/staggered-menu.js') }}"></script>
-<script src="{{ url_for('static', filename='js/common.js') }}"></script>
-<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+<script src="{{ url_for('static', filename='js/common.js', v='13.4') }}"></script>
+<script src="{{ url_for('static', filename='js/reactbits-ui.js', v='13.4') }}"></script>
+<script src="{{ url_for('static', filename='js/magic-bento.js', v='13.4') }}"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js', v='13.4') }}"></script>
 {% endblock %}

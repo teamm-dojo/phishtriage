@@ -1,0 +1,547 @@
+/* Vanilla CSS Port of @react-bits/MagicBento (https://reactbits.dev, MIT License)
+ * Scoped cleanly to .magic-bento for non-home workbench pages.
+ */
+
+.magic-bento {
+    --mb-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+    --mb-glow-rgb: 56, 189, 248;
+    --mb-accent-rgb: 56, 189, 248;
+    --mb-accent-ink: #06101f;
+    --mb-surface: linear-gradient(180deg, rgba(20, 29, 49, 0.94) 0%, rgba(10, 15, 28, 0.98) 100%);
+    --mb-edge: rgba(255, 255, 255, 0.08);
+    --mb-highlight: rgba(255, 255, 255, 0.08);
+    --mb-shadow: 0 24px 48px -28px rgba(0, 0, 0, 0.85), 0 8px 18px -12px rgba(0, 0, 0, 0.6);
+    --mb-tile: linear-gradient(180deg, rgba(35, 48, 76, 0.92) 0%, rgba(20, 29, 49, 0.95) 100%);
+    --mb-tile-edge: rgba(255, 255, 255, 0.08);
+    --mb-tile-highlight: rgba(255, 255, 255, 0.14);
+    --mb-tile-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.7);
+    --mb-well: rgba(255, 255, 255, 0.035);
+    --mb-well-edge: rgba(255, 255, 255, 0.07);
+    --mb-ink: #f8fafc;
+    --mb-muted: rgba(226, 232, 240, 0.66);
+    --mb-faint: rgba(226, 232, 240, 0.32);
+    --mb-line: rgba(148, 163, 184, 0.18);
+    --mb-ring: rgba(10, 15, 28, 0.9);
+    --mb-focus: rgba(56, 189, 248, 0.6);
+    --mb-glow-alpha: 0.85;
+    --mb-spot-alpha: 0.09;
+    --mb-radius: 16px;
+    --mb-inner-radius: 10px;
+    --mb-pad: 16px;
+    --mb-spot-size: 280px;
+    --mb-border-size: 210px;
+
+    position: relative;
+    box-sizing: border-box;
+    display: grid;
+    width: 100%;
+    grid-auto-flow: row dense;
+    color: var(--mb-ink);
+    -webkit-tap-highlight-color: transparent;
+}
+
+@supports (transition-timing-function: linear(0, 1)) {
+    .magic-bento {
+        --mb-spring: linear(0, 0.0603, 0.2033, 0.3821, 0.5633, 0.7258, 0.8584, 0.9574, 1.0242, 1.0634, 1.0809, 1.0828, 1.0747, 1.0613, 1.046, 1.0313, 1.0186, 1.0085, 1.0012, 0.9965, 0.994, 0.9931, 0.9933, 0.9941, 0.9953, 0.9966, 0.9978, 0.9988, 1);
+    }
+}
+
+.magic-bento__cell {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    --mb-delay: 0ms;
+}
+
+.magic-bento[data-intro] .magic-bento__cell {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.975);
+}
+
+.magic-bento[data-intro] .magic-bento__cell[data-state='in'] {
+    opacity: 1;
+    transform: none;
+    transition:
+        opacity 400ms cubic-bezier(0.22, 1, 0.36, 1) var(--mb-delay),
+        transform 720ms var(--mb-spring) var(--mb-delay);
+}
+
+.magic-bento__card {
+    position: relative;
+    box-sizing: border-box;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    user-select: none;
+    border-radius: var(--mb-radius);
+    color: var(--mb-ink);
+    text-decoration: none;
+    outline: none;
+    background: var(--mb-surface);
+    box-shadow: var(--mb-shadow);
+    transform: perspective(900px)
+        translate3d(var(--mb-tx, 0px), var(--mb-ty, 0px), 0)
+        rotateX(var(--mb-rx, 0deg))
+        rotateY(var(--mb-ry, 0deg))
+        scale(var(--mb-press, 1));
+}
+
+.magic-bento__card[data-clickable] {
+    cursor: pointer;
+}
+
+.magic-bento__card:focus-visible {
+    box-shadow: var(--mb-shadow), 0 0 0 2px var(--mb-focus);
+}
+
+.magic-bento__light,
+.magic-bento__rim,
+.magic-bento__border {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+}
+
+.magic-bento__light {
+    z-index: 1;
+    background: radial-gradient(
+        var(--mb-spot-size) circle at var(--mb-x, -999px) var(--mb-y, -999px),
+        rgba(var(--mb-glow-rgb), calc(var(--mb-spot-alpha) * var(--mb-hot, 0))) 0%,
+        rgba(var(--mb-glow-rgb), calc(var(--mb-spot-alpha) * var(--mb-hot, 0) * 0.6)) 45%,
+        rgba(var(--mb-glow-rgb), 0) 100%
+    );
+}
+
+.magic-bento__rim {
+    z-index: 3;
+    box-shadow: inset 0 0 0 1px var(--mb-edge), inset 0 1px 0 var(--mb-highlight);
+}
+
+.magic-bento__border {
+    z-index: 4;
+    box-sizing: border-box;
+    padding: 1px;
+    background:
+        radial-gradient(
+            var(--mb-border-size) circle at var(--mb-x, -999px) var(--mb-y, -999px),
+            rgba(var(--mb-glow-rgb), calc(var(--mb-glow-alpha) * var(--mb-near, 0))) 0%,
+            rgba(var(--mb-glow-rgb), calc(var(--mb-glow-alpha) * var(--mb-near, 0) * 0.5)) 45%,
+            rgba(var(--mb-glow-rgb), 0) 100%
+        ),
+        radial-gradient(
+            circle at var(--mb-wx, -999px) var(--mb-wy, -999px),
+            rgba(var(--mb-glow-rgb), calc(var(--mb-glow-alpha) * var(--mb-wa, 0) * 0)) calc(var(--mb-wr, 0px) - 110px),
+            rgba(var(--mb-glow-rgb), calc(var(--mb-glow-alpha) * var(--mb-wa, 0) * 0.45)) calc(var(--mb-wr, 0px) - 40px),
+            rgba(var(--mb-glow-rgb), calc(var(--mb-glow-alpha) * var(--mb-wa, 0) * 0.94)) calc(var(--mb-wr, 0px) - 10px),
+            rgba(var(--mb-glow-rgb), 0) var(--mb-wr, 0px)
+        );
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+.magic-bento__content {
+    position: relative;
+    z-index: 2;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    gap: 8px;
+    padding: var(--mb-pad);
+}
+
+.magic-bento__header {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--mb-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.magic-bento__visual {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    justify-content: center;
+}
+
+.magic-bento__text {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.magic-bento__title {
+    margin: 0;
+    font-size: 14.5px;
+    line-height: 1.3;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--mb-ink);
+}
+
+.magic-bento__description {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: var(--mb-muted);
+}
+
+/* --- Visual: Analytics Curve --- */
+.magic-bento__chart {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    touch-action: pan-y;
+}
+
+.magic-bento__figure {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+    white-space: nowrap;
+}
+
+.magic-bento__figure-value {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--mb-ink);
+    font-variant-numeric: tabular-nums;
+}
+
+.magic-bento__figure-note {
+    font-size: 11.5px;
+    color: var(--mb-muted);
+    font-variant-numeric: tabular-nums;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.magic-bento__plot {
+    position: relative;
+    margin-top: 6px;
+    min-height: 44px;
+    flex: 1;
+}
+
+.magic-bento__plot svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.magic-bento__chart-area {
+    fill: rgba(var(--mb-accent-rgb), 0.16);
+}
+
+.magic-bento__chart-line {
+    fill: none;
+    stroke: rgb(var(--mb-accent-rgb));
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+}
+
+.magic-bento__scrub {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 1px;
+    opacity: 0;
+    pointer-events: none;
+    background: linear-gradient(to bottom, rgba(var(--mb-accent-rgb), 0), rgba(var(--mb-accent-rgb), 0.55));
+    transition: opacity 160ms ease;
+}
+
+.magic-bento__chart[data-scrub] .magic-bento__scrub {
+    opacity: 1;
+}
+
+.magic-bento__scrub-dot {
+    position: absolute;
+    top: 0;
+    left: -3px;
+    width: 7px;
+    height: 7px;
+    margin-top: -3.5px;
+    border-radius: 50%;
+    background: rgb(var(--mb-accent-rgb));
+    box-shadow: 0 0 0 3px var(--mb-ring);
+}
+
+/* --- Visual: Threat Bars --- */
+.magic-bento__bars {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+}
+
+.magic-bento__bars-plot {
+    margin-top: 8px;
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    flex: 1;
+    min-height: 44px;
+}
+
+.magic-bento__bar {
+    position: relative;
+    height: calc(var(--h, 0.2) * 100%);
+    min-height: 4px;
+    flex: 1;
+    transform-origin: bottom;
+    border-radius: 4px 4px 2px 2px;
+    background: rgba(var(--mb-accent-rgb), 0.22);
+    transition: background-color 180ms ease, filter 180ms ease;
+}
+
+.magic-bento__bar:hover {
+    background: rgba(var(--mb-accent-rgb), 0.45);
+}
+
+.magic-bento__bar[data-peak] {
+    background: rgb(var(--mb-accent-rgb));
+}
+
+/* --- Visual: Pipeline Flow Steps --- */
+.magic-bento__steps {
+    position: relative;
+    margin: 0;
+    padding: 4px 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    border-radius: var(--mb-inner-radius);
+    background: var(--mb-well);
+    box-shadow: inset 0 0 0 1px var(--mb-well-edge);
+}
+
+.magic-bento__rail {
+    position: absolute;
+    top: 14px;
+    bottom: 14px;
+    left: 21px;
+    width: 1px;
+    background: var(--mb-line);
+}
+
+.magic-bento__rail-fill {
+    position: absolute;
+    inset: 0;
+    transform-origin: top;
+    background: rgba(var(--mb-accent-rgb), 0.65);
+}
+
+.magic-bento__step {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 28px;
+    padding: 0 12px 0 14px;
+    font-size: 12.5px;
+    color: var(--mb-ink);
+}
+
+.magic-bento__status {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 15px;
+    height: 15px;
+    flex: none;
+}
+
+.magic-bento__done {
+    display: grid;
+    place-items: center;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    font-size: 10px;
+    font-weight: 800;
+    color: var(--mb-accent-ink);
+    background: rgb(var(--mb-accent-rgb));
+}
+
+.magic-bento__step-time {
+    margin-left: auto;
+    font-size: 11.5px;
+    color: var(--mb-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+/* --- Visual: Integration Hub --- */
+.magic-bento__hub {
+    position: relative;
+    margin: 0 auto;
+    width: 100%;
+    max-width: 240px;
+    min-height: 76px;
+    flex: 1;
+}
+
+.magic-bento__hub-links {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.magic-bento__hub-links line {
+    stroke: var(--mb-line);
+    stroke-width: 1.2;
+    vector-effect: non-scaling-stroke;
+}
+
+.magic-bento__hub-node {
+    position: absolute;
+    top: var(--y);
+    left: var(--x);
+    width: var(--s, 28px);
+    height: var(--s, 28px);
+    margin-top: calc(var(--s, 28px) * -0.5);
+    margin-left: calc(var(--s, 28px) * -0.5);
+    display: grid;
+    place-items: center;
+    border-radius: 8px;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--mb-ink);
+    background: var(--mb-tile);
+    box-shadow: var(--mb-tile-shadow), inset 0 0 0 1px var(--mb-tile-edge), inset 0 1px 0 var(--mb-tile-highlight);
+}
+
+.magic-bento__packet {
+    position: absolute;
+    top: var(--y);
+    left: var(--x);
+    width: 4px;
+    height: 4px;
+    margin-top: -2px;
+    margin-left: -2px;
+    border-radius: 50%;
+    opacity: 0;
+    background: rgb(var(--mb-accent-rgb));
+}
+
+/* --- Visual: Security Switches --- */
+.magic-bento__shield {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 7px;
+    flex: 1;
+}
+
+.magic-bento__setting {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 30px;
+    padding: 0 9px 0 10px;
+    border-radius: var(--mb-inner-radius);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--mb-ink);
+    background: var(--mb-tile);
+    box-shadow: var(--mb-tile-shadow), inset 0 0 0 1px var(--mb-tile-edge), inset 0 1px 0 var(--mb-tile-highlight);
+}
+
+.magic-bento__switch {
+    position: relative;
+    width: 26px;
+    height: 15px;
+    flex: none;
+    margin-left: auto;
+    border-radius: 8px;
+    background: rgb(var(--mb-accent-rgb));
+}
+
+.magic-bento__switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--mb-accent-ink);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+    transform: translateX(11px);
+}
+
+.magic-bento__switch[data-off] {
+    background: var(--mb-line);
+}
+
+.magic-bento__switch[data-off]::after {
+    background: var(--mb-ink);
+    transform: none;
+}
+
+/* Motion keyframes */
+.magic-bento[data-motion] .magic-bento__chart-line {
+    stroke-dasharray: 1;
+    animation: mb-draw 900ms cubic-bezier(0.65, 0, 0.35, 1) calc(var(--mb-delay) + 180ms) both;
+}
+
+.magic-bento[data-motion] .magic-bento__chart-area {
+    animation: mb-fade 600ms ease calc(var(--mb-delay) + 520ms) both;
+}
+
+.magic-bento[data-motion] .magic-bento__bar {
+    animation: mb-grow 680ms var(--mb-spring) calc(var(--mb-delay) + 140ms + var(--i, 0) * 55ms) both;
+}
+
+.magic-bento[data-motion] .magic-bento__card[data-active] .magic-bento__packet {
+    animation: mb-packet 1.8s cubic-bezier(0.45, 0, 0.55, 1) calc(var(--i, 0) * 0.45s) infinite;
+}
+
+@keyframes mb-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes mb-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes mb-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes mb-packet {
+    0% { top: var(--y); left: var(--x); opacity: 0; }
+    15%, 80% { opacity: 1; }
+    100% { top: 50%; left: 50%; opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .magic-bento[data-intro] .magic-bento__cell {
+        opacity: 1;
+        transform: none;
+        transition: none;
+    }
+    .magic-bento__card {
+        transform: none;
+    }
+    .magic-bento[data-motion] .magic-bento__chart-line,
+    .magic-bento[data-motion] .magic-bento__chart-area,
+    .magic-bento[data-motion] .magic-bento__bar,
+    .magic-bento[data-motion] .magic-bento__packet {
+        animation: none;
+    }
+}

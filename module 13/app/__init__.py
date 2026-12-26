@@ -26,6 +26,8 @@ from app.ingestion import (
     DEFAULT_MAX_MBOX_MESSAGES,
     DEFAULT_MAX_MESSAGE_MB,
     DEFAULT_MAX_UPLOAD_MB,
+    ImapConfig,
+    ImapPoller,
     IngestionLimits,
     SampleLibrary,
     default_samples_dir,
@@ -117,6 +119,8 @@ def _parse_positive_int_setting(value, name: str) -> int:
 
 def create_app(config: dict | None = None):
     app = Flask(__name__)
+    app.config["TEMPLATES_AUTO_RELOAD"] = True
+    app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
     app.config["PHISHTRIAGE_MAX_UPLOAD_MB"] = _parse_int_env(
         "PHISHTRIAGE_MAX_UPLOAD_MB", DEFAULT_MAX_UPLOAD_MB
     )
@@ -186,6 +190,36 @@ def create_app(config: dict | None = None):
     )
     app.config["PHISHTRIAGE_FEED_MAX_RECORDS"] = _parse_int_env(
         "PHISHTRIAGE_FEED_MAX_RECORDS", DEFAULT_MAX_FEED_RECORDS
+    )
+    app.config["PHISHTRIAGE_IMAP_ENABLED"] = _parse_bool_env(
+        "PHISHTRIAGE_IMAP_ENABLED", False
+    )
+    app.config["PHISHTRIAGE_IMAP_HOST"] = os.getenv(
+        "PHISHTRIAGE_IMAP_HOST", "imap.gmail.com"
+    )
+    app.config["PHISHTRIAGE_IMAP_PORT"] = _parse_int_env(
+        "PHISHTRIAGE_IMAP_PORT", 993
+    )
+    app.config["PHISHTRIAGE_IMAP_USERNAME"] = os.getenv(
+        "PHISHTRIAGE_IMAP_USERNAME", ""
+    )
+    app.config["PHISHTRIAGE_IMAP_APP_PASSWORD"] = os.getenv(
+        "PHISHTRIAGE_IMAP_APP_PASSWORD", ""
+    )
+    app.config["PHISHTRIAGE_IMAP_MAILBOX"] = os.getenv(
+        "PHISHTRIAGE_IMAP_MAILBOX", "INBOX"
+    )
+    app.config["PHISHTRIAGE_IMAP_SEARCH"] = os.getenv(
+        "PHISHTRIAGE_IMAP_SEARCH", "UNSEEN"
+    )
+    app.config["PHISHTRIAGE_IMAP_POLL_SECONDS"] = _parse_int_env(
+        "PHISHTRIAGE_IMAP_POLL_SECONDS", 60, minimum=15
+    )
+    app.config["PHISHTRIAGE_IMAP_MAX_MESSAGES"] = _parse_int_env(
+        "PHISHTRIAGE_IMAP_MAX_MESSAGES", 10
+    )
+    app.config["PHISHTRIAGE_IMAP_PRIORITY"] = os.getenv(
+        "PHISHTRIAGE_IMAP_PRIORITY", "MEDIUM"
     )
 
     if config:
@@ -259,6 +293,25 @@ def create_app(config: dict | None = None):
         ),
     )
     app.extensions["phishtriage_rule_engine"] = RuleEngine(config=rule_config)
+
+    imap_config = ImapConfig(
+        enabled=bool(app.config["PHISHTRIAGE_IMAP_ENABLED"]),
+        host=str(app.config["PHISHTRIAGE_IMAP_HOST"]),
+        port=int(app.config["PHISHTRIAGE_IMAP_PORT"]),
+        username=str(app.config["PHISHTRIAGE_IMAP_USERNAME"]),
+        app_password=str(app.config["PHISHTRIAGE_IMAP_APP_PASSWORD"]),
+        mailbox=str(app.config["PHISHTRIAGE_IMAP_MAILBOX"]),
+        search_criteria=str(app.config["PHISHTRIAGE_IMAP_SEARCH"]),
+        readonly=True,
+        poll_interval_seconds=int(app.config["PHISHTRIAGE_IMAP_POLL_SECONDS"]),
+        max_messages_per_poll=int(app.config["PHISHTRIAGE_IMAP_MAX_MESSAGES"]),
+        default_priority=str(app.config["PHISHTRIAGE_IMAP_PRIORITY"]),
+        skip_duplicates=True,
+    )
+    imap_poller = ImapPoller(app, imap_config)
+    app.extensions["phishtriage_imap_poller"] = imap_poller
+    if imap_config.enabled and imap_config.is_configured and not app.config.get("TESTING"):
+        imap_poller.start()
 
     init_storage(app)
     app.register_blueprint(cases_bp)

@@ -8,6 +8,10 @@ from typing import Any
 from flask import Blueprint, current_app, jsonify, request
 
 from app.ingestion import (
+    ImapConfig,
+    ImapConnectionError,
+    ImapConnector,
+    ImapPoller,
     IngestionLimits,
     IngestionService,
     MailboxReadError,
@@ -111,6 +115,11 @@ def _register_error_handlers(bp: Blueprint) -> None:
     def _handle_sample_library(exc: SampleLibraryError):
         logger.error("Sample library error: %s", type(exc).__name__)
         return jsonify({"error": "Sample library is unavailable or misconfigured."}), 500
+
+    @bp.errorhandler(ImapConnectionError)
+    def _handle_imap_error(exc: ImapConnectionError):
+        logger.warning("IMAP connector error: %s", str(exc))
+        return jsonify({"error": str(exc)}), 502
 
 
 _register_error_handlers(ingestion_bp)
@@ -293,3 +302,153 @@ def ingest_sample_endpoint(sample_id: str):
     )
     status_code = 200 if result.success or result.processed_count > 0 else 400
     return jsonify(result.to_dict()), status_code
+
+
+# ----------------------------------------------------------------------
+# Gmail / RFC 3501 IMAP Live Sync Endpoints (/api/ingestion/imap/*)
+# ----------------------------------------------------------------------
+
+
+def _get_imap_poller() -> ImapPoller:
+    poller = current_app.extensions.get("phishtriage_imap_poller")
+    if poller is None:
+        poller = ImapPoller(current_app._get_current_object(), ImapConfig())
+        current_app.extensions["phishtriage_imap_poller"] = poller
+    return poller
+
+
+def _build_override_imap_config(base: ImapConfig, payload: dict[str, Any]) -> ImapConfig:
+    if not payload:
+        return base
+    return ImapConfig(
+        enabled=base.enabled,
+        host=str(payload["host"]) if payload.get("host") is not None else base.host,
+        port=payload["port"] if payload.get("port") is not None else base.port,
+        username=(
+            str(payload["username"])
+            if payload.get("username") is not None
+            else base.username
+        ),
+        app_password=(
+            str(payload["app_password"])
+            if payload.get("app_password") is not None
+            else base.app_password
+        ),
+        mailbox=(
+            str(payload["mailbox"])
+            if payload.get("mailbox") is not None
+            else base.mailbox
+        ),
+        search_criteria=(
+            str(payload["search_criteria"])
+            if payload.get("search_criteria") is not None
+            else base.search_criteria
+        ),
+        readonly=True,
+        poll_interval_seconds=(
+            payload["poll_interval_seconds"]
+            if payload.get("poll_interval_seconds") is not None
+            else base.poll_interval_seconds
+        ),
+        max_messages_per_poll=(
+            payload["max_messages_per_poll"]
+            if payload.get("max_messages_per_poll") is not None
+            else base.max_messages_per_poll
+        ),
+        default_priority=(
+            str(payload["default_priority"])
+            if payload.get("default_priority") is not None
+            else base.default_priority
+        ),
+        skip_duplicates=(
+            _parse_bool(payload["skip_duplicates"], default=base.skip_duplicates)
+            if "skip_duplicates" in payload
+            else base.skip_duplicates
+        ),
+    )
+
+
+@ingestion_bp.route("/imap/status", methods=["GET"])
+def imap_status_endpoint():
+    """Return non-secret Gmail IMAP configuration and background poller metrics."""
+    poller = _get_imap_poller()
+    return jsonify(poller.get_status()), 200
+
+
+@ingestion_bp.route("/imap/test", methods=["POST"])
+def imap_test_endpoint():
+    """Test read-only IMAP over TLS connectivity using configured or supplied credentials."""
+    poller = _get_imap_poller()
+    payload = _get_json_object(required=False)
+    cfg = _build_override_imap_config(poller.config, payload)
+    connector = ImapConnector(
+        cfg,
+        limits=current_app.extensions.get("phishtriage_ingestion_limits"),
+        client_factory=poller._client_factory,
+    )
+    result = connector.test_connection()
+    return jsonify(result), 200
+
+
+@ingestion_bp.route("/imap/sync", methods=["POST"])
+def imap_sync_endpoint():
+    """Fetch unread Gmail IMAP messages read-only and run full PhishTriage triage."""
+    poller = _get_imap_poller()
+    payload = _get_json_object(required=False)
+
+    override_cfg = _build_override_imap_config(poller.config, payload) if payload else None
+    save_as_case = _parse_bool(payload.get("save_as_case"), default=True)
+    skip_duplicates = (
+        _parse_bool(payload.get("skip_duplicates"), default=True)
+        if "skip_duplicates" in payload
+        else None
+    )
+    max_messages = _parse_optional_positive_int(
+        payload.get("max_messages"), field_name="max_messages"
+    )
+    priority = payload.get("priority")
+    actor = payload.get("actor") or "gmail-imap-manual"
+
+    outcome = poller.sync_now(
+        override_config=override_cfg,
+        save_as_case=save_as_case,
+        skip_duplicates=skip_duplicates,
+        max_messages=max_messages,
+        priority=priority,
+        actor=actor,
+    )
+    return jsonify(outcome), 200
+
+
+@ingestion_bp.route("/imap/poller", methods=["POST"])
+def imap_poller_control_endpoint():
+    """Start, stop, or reconfigure the runtime Gmail IMAP auto-poller (in memory)."""
+    poller = _get_imap_poller()
+    payload = _get_json_object(required=True)
+    action = str(payload.get("action") or "").strip().lower()
+    if action not in {"start", "stop", "configure"}:
+        raise ValidationError("Field 'action' must be one of: start, stop, configure.")
+
+    poller.update_config(
+        host=payload.get("host"),
+        port=payload.get("port"),
+        username=payload.get("username"),
+        app_password=payload.get("app_password"),
+        mailbox=payload.get("mailbox"),
+        search_criteria=payload.get("search_criteria"),
+        poll_interval_seconds=payload.get("poll_interval_seconds"),
+        max_messages_per_poll=payload.get("max_messages_per_poll"),
+        default_priority=payload.get("default_priority"),
+        skip_duplicates=(
+            _parse_bool(payload.get("skip_duplicates"), default=True)
+            if "skip_duplicates" in payload
+            else None
+        ),
+    )
+
+    if action == "start":
+        poller.start()
+    elif action == "stop":
+        poller.stop()
+
+    return jsonify(poller.get_status()), 200

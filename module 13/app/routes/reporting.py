@@ -165,11 +165,11 @@ def dashboard_overview():
         # Risk band distribution from persisted assessments (if table exists)
         scored_case_ids: set[int] = set()
         score_table = conn.execute(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name='case_risk_assessments'"
+            "SELECT name FROM sqlite_master WHERE type='table' AND name='case_assessments'"
         ).fetchone()
         if score_table is not None:
             score_rows = conn.execute(
-                "SELECT case_id, risk_band FROM case_risk_assessments"
+                "SELECT case_id, risk_band FROM case_assessments"
             ).fetchall()
             for srow in score_rows:
                 scored_case_ids.add(int(srow["case_id"]))

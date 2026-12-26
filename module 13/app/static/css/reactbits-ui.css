@@ -1,0 +1,202 @@
+/* Vanilla CSS Ports of @react-bits Components (RubberSegment, StatusMark, ScoreRing)
+ * Inspired by https://reactbits.dev (MIT License). Scoped strictly to non-home workbench pages.
+ */
+
+/* --- RubberSegment --- */
+.rb-segment {
+    --rs-track: rgba(8, 14, 28, 0.92);
+    --rs-thumb: #38bdf8;
+    --rs-ink: #94a3b8;
+    --rs-ink-active: #06101f;
+    --rs-radius: 12px;
+    --rs-inset: 4px;
+    --rs-thumb-radius: max(0px, calc(var(--rs-radius) - var(--rs-inset)));
+    --rs-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+    position: relative;
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    padding: var(--rs-inset);
+    border-radius: var(--rs-radius);
+    background: var(--rs-track);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    isolation: isolate;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.rb-segment__thumb {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 0;
+    border-radius: var(--rs-thumb-radius);
+    background: var(--rs-thumb);
+    box-shadow: 0 2px 10px -2px rgba(56, 189, 248, 0.45);
+    pointer-events: none;
+    transition:
+        transform 280ms var(--rs-ease-out),
+        width 280ms var(--rs-ease-out),
+        height 280ms var(--rs-ease-out),
+        opacity 150ms ease;
+}
+
+.rb-segment .wb-segment-btn {
+    position: relative;
+    z-index: 1;
+    background: transparent !important;
+    border-color: transparent !important;
+    color: var(--rs-ink);
+    border-radius: var(--rs-thumb-radius);
+    transition: color 180ms ease, transform 160ms var(--rs-ease-out);
+}
+
+.rb-segment .wb-segment-btn:hover {
+    color: #f1f5f9;
+}
+
+.rb-segment .wb-segment-btn.active {
+    color: var(--rs-ink-active);
+    font-weight: 700;
+}
+
+/* --- StatusMark --- */
+.status-mark {
+    --sm-size: 18px;
+    --sm-stroke: 2;
+    --sm-color: #94a3b8;
+    --sm-done: #22c55e;
+    --sm-error: #ef4444;
+    --sm-run: #38bdf8;
+    --sm-fill: 0.1;
+    --sm-draw: 240ms;
+    --sm-check-delay: 110ms;
+    --sm-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    vertical-align: middle;
+    line-height: 1;
+}
+
+.status-mark__glyph {
+    flex: none;
+    overflow: visible;
+    color: var(--sm-color);
+    transition: color 200ms ease;
+}
+
+.status-mark[data-status='running'] .status-mark__glyph {
+    color: var(--sm-run);
+}
+
+.status-mark[data-status='done'] .status-mark__glyph {
+    color: var(--sm-done);
+}
+
+.status-mark[data-status='failed'] .status-mark__glyph {
+    color: var(--sm-error);
+}
+
+.status-mark__track {
+    fill: currentColor;
+    stroke: currentColor;
+    stroke-width: var(--sm-stroke);
+    fill-opacity: 0;
+    stroke-opacity: 0;
+    transition: fill-opacity 180ms ease, stroke-opacity 200ms ease;
+}
+
+.status-mark[data-status='running'] .status-mark__track {
+    stroke-opacity: 0.22;
+}
+
+.status-mark[data-status='done'] .status-mark__track,
+.status-mark[data-status='failed'] .status-mark__track {
+    fill-opacity: var(--sm-fill);
+}
+
+.status-mark__ring {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: var(--sm-stroke);
+    stroke-linecap: round;
+    opacity: 0.55;
+    transform-origin: 12px 12px;
+    transition: opacity 200ms ease, stroke-dasharray 240ms ease;
+}
+
+.status-mark[data-status='pending'] .status-mark__ring {
+    stroke-dasharray: 4 3.5;
+}
+
+.status-mark[data-status='running'] .status-mark__ring {
+    opacity: 1;
+    stroke-dasharray: 34 22;
+    animation: rb-spin 0.95s linear infinite;
+}
+
+.status-mark[data-status='done'] .status-mark__ring,
+.status-mark[data-status='failed'] .status-mark__ring {
+    opacity: 1;
+    stroke-dasharray: 60 0;
+}
+
+.status-mark__check,
+.status-mark__cross {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: var(--sm-stroke);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: 1.05;
+    opacity: 0;
+    transition: stroke-dashoffset 160ms var(--sm-ease-out), opacity 0ms linear 160ms;
+}
+
+.status-mark[data-status='done'] .status-mark__check,
+.status-mark[data-status='failed'] .status-mark__cross {
+    stroke-dashoffset: 0;
+    opacity: 1;
+    transition:
+        stroke-dashoffset var(--sm-draw) var(--sm-ease-out) var(--sm-check-delay),
+        opacity 0ms linear var(--sm-check-delay);
+}
+
+@keyframes rb-spin {
+    from { transform: rotate(-90deg); }
+    to { transform: rotate(270deg); }
+}
+
+@keyframes rb-sm-settle {
+    0%, 100% { transform: scale(1); }
+    25% { transform: scale(0.88); }
+    60% { transform: scale(1.075); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .status-mark[data-status='done'] .status-mark__glyph,
+    .status-mark[data-status='failed'] .status-mark__glyph {
+        animation: rb-sm-settle 350ms ease-out;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rb-segment__thumb,
+    .rb-segment .wb-segment-btn,
+    .status-mark__ring,
+    .status-mark__check,
+    .status-mark__cross {
+        transition: none;
+        animation: none;
+    }
+    .status-mark__check,
+    .status-mark__cross {
+        stroke-dashoffset: 0;
+    }
+}

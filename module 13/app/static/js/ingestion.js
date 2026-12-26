@@ -16,6 +16,17 @@
     const sampleSaveCases = document.getElementById("sample-save-cases");
     const sampleImportBtn = document.getElementById("sample-import-btn");
 
+    const imapStatusBadge = document.getElementById("imap-status-badge");
+    const imapStatusSummary = document.getElementById("imap-status-summary");
+    const imapUsernameInput = document.getElementById("imap-username-input");
+    const imapPasswordInput = document.getElementById("imap-password-input");
+    const imapMailboxInput = document.getElementById("imap-mailbox-input");
+    const imapIntervalInput = document.getElementById("imap-interval-input");
+    const imapTestBtn = document.getElementById("imap-test-btn");
+    const imapSyncBtn = document.getElementById("imap-sync-btn");
+    const imapPollStartBtn = document.getElementById("imap-poll-start-btn");
+    const imapPollStopBtn = document.getElementById("imap-poll-stop-btn");
+
     const ingestionErrorBanner = document.getElementById("ingestion-error-banner");
     const ingestionStatusBanner = document.getElementById("ingestion-status-banner");
     const batchResultsPanel = document.getElementById("batch-results-panel");
@@ -236,4 +247,175 @@
     });
 
     loadSamples("");
+
+    function renderImapStatus(st) {
+        if (!imapStatusBadge || !st) return;
+        imapStatusBadge.classList.remove("badge-ok", "badge-warn", "badge-danger", "badge-muted");
+        if (st.polling_active) {
+            imapStatusBadge.classList.add("badge-ok");
+            imapStatusBadge.textContent = `Auto-Polling (${st.poll_interval_seconds}s)`;
+        } else if (st.configured) {
+            imapStatusBadge.classList.add("badge-warn");
+            imapStatusBadge.textContent = "Configured · Manual / Idle";
+        } else {
+            imapStatusBadge.classList.add("badge-muted");
+            imapStatusBadge.textContent = "Credentials Needed";
+        }
+
+        if (imapMailboxInput && st.mailbox && !imapMailboxInput.matches(":focus")) {
+            imapMailboxInput.value = st.mailbox;
+        }
+        if (imapIntervalInput && st.poll_interval_seconds && !imapIntervalInput.matches(":focus")) {
+            imapIntervalInput.value = String(st.poll_interval_seconds);
+        }
+
+        if (imapStatusSummary) {
+            const acct = st.username_masked || "not set";
+            const last = st.last_run_at ? `Last run: ${UI.formatUtcShort(st.last_run_at)} (${st.last_status})` : "Never synced yet";
+            imapStatusSummary.textContent =
+                `${st.host}:${st.port} · Account: ${acct} · Mailbox: ${st.mailbox} (${st.search_criteria}, read-only) · ${last} · Saved: ${st.total_persisted || 0} case(s), Skipped dupes: ${st.total_skipped_duplicates || 0}`;
+        }
+    }
+
+    function buildImapPayload(extra) {
+        const body = Object.assign({}, extra || {});
+        const user = imapUsernameInput && imapUsernameInput.value.trim();
+        const pw = imapPasswordInput && imapPasswordInput.value.trim();
+        const mbx = imapMailboxInput && imapMailboxInput.value.trim();
+        const interval = imapIntervalInput && imapIntervalInput.value.trim();
+        if (user) body.username = user;
+        if (pw) body.app_password = pw;
+        if (mbx) body.mailbox = mbx;
+        if (interval && /^\d+$/.test(interval)) body.poll_interval_seconds = Number(interval);
+        return body;
+    }
+
+    async function loadImapStatus() {
+        if (!imapStatusBadge) return;
+        try {
+            const res = await fetch("/api/ingestion/imap/status");
+            if (res.ok) {
+                renderImapStatus(await res.json());
+            }
+        } catch (_) {
+            // ignore offline error
+        }
+    }
+
+    if (imapTestBtn) {
+        imapTestBtn.addEventListener("click", async () => {
+            UI.hideBanner(ingestionErrorBanner);
+            UI.hideBanner(ingestionStatusBanner);
+            imapTestBtn.disabled = true;
+            imapTestBtn.textContent = "Testing...";
+            try {
+                const res = await fetch("/api/ingestion/imap/test", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(buildImapPayload())
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    UI.showBanner(ingestionErrorBanner, data.error || "IMAP connection test failed.", true);
+                    return;
+                }
+                UI.showBanner(
+                    ingestionStatusBanner,
+                    `Gmail IMAP TLS verified (${data.host}:${data.port}, ${data.mailbox} read-only): ${data.matching_count} ${data.search_criteria} message(s) found.`,
+                    false
+                );
+            } catch (err) {
+                UI.showBanner(ingestionErrorBanner, `IMAP test error: ${err.message}`, true);
+            } finally {
+                imapTestBtn.disabled = false;
+                imapTestBtn.textContent = "Test Connection";
+            }
+        });
+    }
+
+    if (imapSyncBtn) {
+        imapSyncBtn.addEventListener("click", async () => {
+            UI.hideBanner(ingestionErrorBanner);
+            UI.hideBanner(ingestionStatusBanner);
+            imapSyncBtn.disabled = true;
+            imapSyncBtn.textContent = "Syncing...";
+            try {
+                const res = await fetch("/api/ingestion/imap/sync", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(buildImapPayload({ save_as_case: true, skip_duplicates: true }))
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    UI.showBanner(ingestionErrorBanner, data.error || "Gmail IMAP sync failed.", true);
+                    await loadImapStatus();
+                    return;
+                }
+                if (data.status) renderImapStatus(data.status);
+                if (data.batch) renderBatchResult(data.batch);
+                if (window.PhishTriageAlerts && typeof window.PhishTriageAlerts.refresh === "function") {
+                    window.PhishTriageAlerts.refresh();
+                }
+                const b = data.batch || {};
+                UI.showBanner(
+                    ingestionStatusBanner,
+                    `Gmail IMAP synced: ${b.processed_count || 0} fetched, ${b.persisted_count || 0} new case(s) saved, ${b.skipped_count || 0} duplicate(s) skipped.`,
+                    false
+                );
+            } catch (err) {
+                UI.showBanner(ingestionErrorBanner, `Gmail IMAP sync error: ${err.message}`, true);
+            } finally {
+                imapSyncBtn.disabled = false;
+                imapSyncBtn.textContent = "Sync Gmail Inbox Now";
+            }
+        });
+    }
+
+    if (imapPollStartBtn) {
+        imapPollStartBtn.addEventListener("click", async () => {
+            UI.hideBanner(ingestionErrorBanner);
+            UI.hideBanner(ingestionStatusBanner);
+            try {
+                const res = await fetch("/api/ingestion/imap/poller", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(buildImapPayload({ action: "start" }))
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    UI.showBanner(ingestionErrorBanner, data.error || "Failed to start auto-poller.", true);
+                    return;
+                }
+                renderImapStatus(data);
+                UI.showBanner(ingestionStatusBanner, `Gmail IMAP background auto-polling started (${data.poll_interval_seconds}s interval).`, false);
+            } catch (err) {
+                UI.showBanner(ingestionErrorBanner, `Start poller error: ${err.message}`, true);
+            }
+        });
+    }
+
+    if (imapPollStopBtn) {
+        imapPollStopBtn.addEventListener("click", async () => {
+            UI.hideBanner(ingestionErrorBanner);
+            UI.hideBanner(ingestionStatusBanner);
+            try {
+                const res = await fetch("/api/ingestion/imap/poller", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ action: "stop" })
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    UI.showBanner(ingestionErrorBanner, data.error || "Failed to pause auto-poller.", true);
+                    return;
+                }
+                renderImapStatus(data);
+                UI.showBanner(ingestionStatusBanner, "Gmail IMAP background auto-polling paused.", false);
+            } catch (err) {
+                UI.showBanner(ingestionErrorBanner, `Stop poller error: ${err.message}`, true);
+            }
+        });
+    }
+
+    loadImapStatus();
 })();

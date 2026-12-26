@@ -10,6 +10,13 @@ from app.ingestion.exceptions import (
     UnsupportedMediaError,
     ValidationError,
 )
+from app.ingestion.imap_connector import (
+    ImapConfig,
+    ImapConnectionError,
+    ImapConnector,
+    ImapFetchedMessage,
+    ImapPoller,
+)
 from app.ingestion.mbox_reader import MboxEntry, open_mbox_entries
 from app.ingestion.models import (
     ARCHIVE_EXTENSIONS,
@@ -25,6 +32,7 @@ from app.ingestion.models import (
     MBOX_EXTENSIONS,
     SAMPLE_CATEGORIES,
     SOURCE_EML_FILE,
+    SOURCE_IMAP,
     SOURCE_MBOX_FILE,
     SOURCE_RAW_EMAIL,
     SOURCE_SYNTHETIC_SAMPLE,
@@ -49,6 +57,11 @@ __all__ = [
     "DEFAULT_MAX_UPLOAD_MB",
     "DuplicateInfo",
     "EML_EXTENSIONS",
+    "ImapConfig",
+    "ImapConnectionError",
+    "ImapConnector",
+    "ImapFetchedMessage",
+    "ImapPoller",
     "IngestedMessageResult",
     "IngestionBatchResult",
     "IngestionError",
@@ -58,6 +71,7 @@ __all__ = [
     "MailboxReadError",
     "MboxEntry",
     "PayloadTooLargeError",
+    "SOURCE_IMAP",
     "SAMPLE_CATEGORIES",
     "SOURCE_EML_FILE",
     "SOURCE_MBOX_FILE",
