@@ -1,0 +1,32 @@
+Return-Path: <ap@vendor-macros.invalid>
+Received: from smtp.vendor-macros.invalid ([198.51.100.88]) by
+ mx.northwind.example with ESMTP id attm1; Tue, 15 Jan 2024 15:10:00 +0000
+From: Accounts Payable <ap@vendor-macros.invalid>
+To: finance@northwind.example
+Subject: Updated Remittance Form (Macro DOCM Fixture)
+Date: Mon, 15 Jan 2024 15:10:00 +0000
+Message-ID: <att-docm-006@vendor-macros.invalid>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============7766554433221100998=="
+
+--===============7766554433221100998==
+Content-Type: text/plain; charset="utf-8"
+
+Synthetic inert OOXML .docm fixture containing a vbaProject.bin marker for static macro inspection.
+
+--===============7766554433221100998==
+Content-Type: application/vnd.ms-word.document.macroEnabled.12
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="remittance_form.docm"
+MIME-Version: 1.0
+
+UEsDBBQAAAAAAMp2lV3HHBc8CAAAAAgAAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbDxUeXBlcy8+
+UEsDBBQAAAAAAMp2lV2zAzdAIwAAACMAAAARAAAAd29yZC9kb2N1bWVudC54bWw8dzpkb2N1bWVu
+dD5JbmVydCBET0NNPC93OmRvY3VtZW50PlBLAwQUAAAAAADKdpVdXp4P9ScAAAAnAAAAEwAAAHdv
+cmQvdmJhUHJvamVjdC5iaW5WQkEAQXV0b09wZW4gV1NjcmlwdC5TaGVsbCBDcmVhdGVPYmplY3RQ
+SwECFAAUAAAAAADKdpVdxxwXPAgAAAAIAAAAEwAAAAAAAAAAAAAAgAEAAAAAW0NvbnRlbnRfVHlw
+ZXNdLnhtbFBLAQIUABQAAAAAAMp2lV2zAzdAIwAAACMAAAARAAAAAAAAAAAAAACAATkAAAB3b3Jk
+L2RvY3VtZW50LnhtbFBLAQIUABQAAAAAAMp2lV1eng/1JwAAACcAAAATAAAAAAAAAAAAAACAAYsA
+AAB3b3JkL3ZiYVByb2plY3QuYmluUEsFBgAAAAADAAMAwQAAAOMAAAAAAA==
+
+--===============7766554433221100998==--

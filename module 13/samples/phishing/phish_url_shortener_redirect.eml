@@ -1,0 +1,27 @@
+Return-Path: <bounce@mailer-redirect.invalid>
+Received: from relay.mailer-redirect.invalid ([198.51.100.77]) by
+ mx.northwind.example with ESMTP id url1; Tue, 15 Jan 2024 14:10:00 +0000
+From: IT Portal <alerts@northwind.example>
+To: employee@northwind.example
+Subject: Urgent: Review Wrapped SafeLinks & Shortener Lure
+Date: Mon, 15 Jan 2024 14:10:00 +0000
+Message-ID: <url-redirect-001@northwind.example>
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="===============9182736455647382910=="
+
+--===============9182736455647382910==
+Content-Type: text/plain; charset="utf-8"
+
+Wrapped link: https://nam01.safelinks.protection.outlook.com/?url=https%3A%2F%2Fbit.ly%2F3testlure&data=05
+Direct IP portal: http://203.0.113.88/login/verify
+
+--===============9182736455647382910==
+Content-Type: text/html; charset="utf-8"
+
+<html><body>
+<p>Open <a href="https://nam01.safelinks.protection.outlook.com/?url=https%3A%2F%2Fbit.ly%2F3testlure&amp;data=05">https://portal.northwind.example/sso</a></p>
+<p>Backup link: <a href="http://203.0.113.88/login/verify">Sign in</a></p>
+</body></html>
+
+--===============9182736455647382910==--

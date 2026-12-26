@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}PhishTriage — Risk Scoring &amp; Threat Classification (Module 11){% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/staggered-menu.css') }}">
+{% endblock %}
+
+{% block content %}
+{% set active_page = 'scoring' %}
+{% set page_subtitle = 'Module 11 · Deterministic Risk Scoring, Threat Classification & Corroboration' %}
+{% include "_nav.html" %}
+
+<main class="container mb-5">
+  <!-- Scoring Overview & Model Configuration -->
+  <section class="workbench-card" id="scoring-overview-card">
+    <div class="card-header">
+      <h2>Risk Scoring Overview (<code>GET /api/scoring/stats</code>)</h2>
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-secondary btn-sm" id="score-all-cases-btn">Score Existing Cases</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="scoring-refresh-btn">Refresh</button>
+      </div>
+    </div>
+    <p class="meta-note">
+      Deterministic, offline 0–100 scoring across capped categories (Headers, Authentication, URLs, Attachments, YARA, Composite, and IOC Intelligence). Bands: Benign (&lt;20), Low (20–39), Suspicious (40–69), High (&ge;70).
+    </p>
+    <div class="summary-grid" id="scoring-stats-grid" style="margin-top: 12px;"></div>
+    <div class="case-subsection">
+      <h3>Category Caps &amp; Risk Bands</h3>
+      <div id="scoring-config-badges" class="badge-list"></div>
+    </div>
+    <div id="scoring-overview-feedback" class="alert hidden" role="status"></div>
+  </section>
+
+  <!-- Score Email, Sample, or Case Form -->
+  <section class="workbench-card" id="scoring-eval-card">
+    <div class="card-header">
+      <h2>Evaluate Risk Score (<code>POST /api/scoring/evaluate</code>)</h2>
+      <button type="button" class="btn btn-secondary btn-sm" id="scoring-load-sample-btn">Load Sample Email</button>
+    </div>
+
+    <form id="scoring-eval-form">
+      <div class="case-toolbar">
+        <input type="file" id="scoring-file-input" class="form-control-pt" aria-label="Upload .eml or .mbox file" />
+        <select id="scoring-sample-select" class="form-control-pt form-control-narrow" aria-label="Select synthetic sample">
+          <option value="">Or select synthetic sample...</option>
+        </select>
+        <input type="number" min="1" id="scoring-case-id-input" class="form-control-pt form-control-narrow" placeholder="Or Case ID (e.g. 1)" aria-label="Existing Case ID" />
+        <label class="d-flex align-items-center gap-2 meta-note" style="white-space: nowrap;">
+          <input type="checkbox" id="scoring-save-case-chk" /> Save as Case
+        </label>
+      </div>
+      <textarea
+        id="scoring-raw-email"
+        rows="7"
+        placeholder="Paste raw RFC 5322 email source to compute deterministic risk score, band, threat class, and corroboration confidence..."
+      ></textarea>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" id="scoring-submit-btn">Compute Risk Score</button>
+        <button type="button" class="btn btn-ghost" id="scoring-clear-btn">Clear</button>
+      </div>
+    </form>
+
+    <div id="scoring-error-banner" class="alert alert-error hidden" role="alert"></div>
+  </section>
+
+  <!-- Single Assessment Report -->
+  <section class="workbench-card hidden" id="scoring-results-card">
+    <div class="card-header">
+      <h2>Risk Assessment Report</h2>
+      <span class="badge badge-muted" id="scoring-band-badge">Benign</span>
+    </div>
+    <p class="meta-note mono" id="scoring-result-meta"></p>
+    <div class="summary-grid" id="scoring-result-kpis" style="margin-top: 12px;"></div>
+
+    <div id="scoring-warnings-box" class="alert alert-error hidden" role="status" style="margin-top: 12px;"></div>
+
+    <div class="case-subsection">
+      <h3>Capped Category Breakdown</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th>Raw Score</th>
+              <th>Cap</th>
+              <th>Capped Score</th>
+              <th>Cap Applied</th>
+              <th>Signals</th>
+            </tr>
+          </thead>
+          <tbody id="scoring-category-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="case-subsection">
+      <h3>Threat Classification &amp; Signal Corroboration</h3>
+      <div class="kv-grid" id="scoring-reasoning-grid"></div>
+    </div>
+
+    <div class="case-subsection">
+      <h3>Explainable Contributions</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Signal ID</th>
+              <th>Category</th>
+              <th>Severity</th>
+              <th>Effective Weight</th>
+              <th>Target</th>
+              <th>Explanation</th>
+            </tr>
+          </thead>
+          <tbody id="scoring-contributions-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Top Scored Cases -->
+  <section class="workbench-card" id="scoring-top-cases-card">
+    <div class="card-header">
+      <h2>Highest-Risk Scored Cases</h2>
+      <a href="/cases" class="btn btn-secondary btn-sm">Open Case Management</a>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Case Ref</th>
+            <th>Subject</th>
+            <th>Score</th>
+            <th>Band</th>
+            <th>Threat Class</th>
+            <th>Confidence</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="scoring-top-cases-body">
+          <tr><td colspan="7" class="meta-note">No scored cases yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>document.body.classList.add('workbench-body');</script>
+<script src="{{ url_for('static', filename='js/staggered-menu.js') }}"></script>
+<script src="{{ url_for('static', filename='js/common.js') }}"></script>
+<script src="{{ url_for('static', filename='js/scoring.js') }}"></script>
+{% endblock %}

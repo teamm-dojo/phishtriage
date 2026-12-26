@@ -1,0 +1,138 @@
+rules:
+  - id: ATT_001
+    name: Risky double-extension or RTL-override filename
+    description: Detects attachments using disguised double extensions (e.g., .pdf.exe) or right-to-left Unicode override characters.
+    category: attachments
+    source_modules:
+      - 7
+    severity: HIGH
+    weight: 18
+    enabled: true
+    conditions:
+      any:
+        - field: attachments.double_extension_count
+          operator: gt
+          value: 0
+        - field: attachments.has_rtl_override
+          operator: eq
+          value: true
+    evidence:
+      - attachments.double_extension_count
+      - attachments.has_rtl_override
+      - attachments.filenames
+    explanation: Double-extension filenames and Unicode RTL overrides disguise executable or script payloads as harmless documents. This is a strong social-engineering evasion signal.
+    version: "1.0"
+    mitre_attack:
+      - T1036.007
+
+  - id: ATT_002
+    name: File signature and extension mismatch
+    description: Detects attachments whose detected magic-byte file signature contradicts the declared filename extension.
+    category: attachments
+    source_modules:
+      - 7
+    severity: HIGH
+    weight: 18
+    enabled: true
+    conditions:
+      all:
+        - field: attachments.mismatch_count
+          operator: gt
+          value: 0
+    evidence:
+      - attachments.mismatch_count
+      - attachments.filenames
+      - attachments.risk_flags
+    explanation: Static in-memory magic-byte inspection found that the attachment's actual content format does not match its filename extension, indicating potential file-type masquerading.
+    version: "1.0"
+    mitre_attack:
+      - T1036.008
+
+  - id: ATT_003
+    name: Executable attachment indicator
+    description: Detects executable file magic signatures (PE/ELF/Mach-O/LNK) or risky executable/script filename extensions.
+    category: attachments
+    source_modules:
+      - 7
+    severity: HIGH
+    weight: 22
+    enabled: true
+    conditions:
+      any:
+        - field: attachments.has_executable_magic
+          operator: eq
+          value: true
+        - field: attachments.has_executable_extension
+          operator: eq
+          value: true
+    evidence:
+      - attachments.has_executable_magic
+      - attachments.has_executable_extension
+      - attachments.filenames
+      - attachments.risk_flags
+    explanation: An attachment carries an executable binary header or executable/script extension. Email delivery of executable code carries high security risk and should never be opened outside an isolated analysis environment.
+    version: "1.0"
+    mitre_attack:
+      - T1566.001
+
+  - id: ATT_004
+    name: Document macro or DDE indicator
+    description: Detects Office VBA/XLM macro indicators or Dynamic Data Exchange (DDE) markers via static in-memory inspection.
+    category: attachments
+    source_modules:
+      - 7
+    severity: HIGH
+    weight: 20
+    enabled: true
+    conditions:
+      any:
+        - field: attachments.macro_count
+          operator: gt
+          value: 0
+        - field: attachments.has_dde
+          operator: eq
+          value: true
+    evidence:
+      - attachments.macro_count
+      - attachments.has_dde
+      - attachments.filenames
+      - attachments.risk_flags
+    explanation: Static inspection identified Office macro structures, auto-execution triggers, or DDE indicators inside an attachment. Macros are a common initial-access execution vector in phishing attachments.
+    version: "1.0"
+    mitre_attack:
+      - T1566.001
+      - T1204.002
+
+  - id: ATT_005
+    name: Suspicious archive or active embedded file indicator
+    description: Detects ZIP bomb guard triggers, risky archive inner files, active PDF tokens, or suspicious HTML/SVG attachment features.
+    category: attachments
+    source_modules:
+      - 7
+    severity: HIGH
+    weight: 20
+    enabled: true
+    conditions:
+      any:
+        - field: attachments.zip_bomb_count
+          operator: gt
+          value: 0
+        - field: attachments.has_zip_risky_files
+          operator: eq
+          value: true
+        - field: attachments.has_pdf_active_content
+          operator: eq
+          value: true
+        - field: attachments.has_html_suspicious_content
+          operator: eq
+          value: true
+    evidence:
+      - attachments.zip_bomb_count
+      - attachments.has_zip_risky_files
+      - attachments.has_pdf_active_content
+      - attachments.has_html_suspicious_content
+      - attachments.filenames
+    explanation: Static inspection flagged suspicious archive content (bomb guard or risky inner file), active PDF tokens (/JavaScript, /OpenAction, /Launch, /EmbeddedFile), or active/obfuscated HTML attachment content.
+    version: "1.0"
+    mitre_attack:
+      - T1566.001

@@ -1,0 +1,14 @@
+Received: from mta.executive-mail.invalid ([203.0.113.19]) by
+ mx.northwind.example with ESMTP id bec1; Tue, 15 Jan 2024 13:00:00 +0000
+From: Chief Executive <exec.office@executive-mail.invalid>
+Reply-To: urgent.desk@reply-box.invalid
+To: controller@northwind.example
+Subject: Urgent Wire Transfer Request (Confidential)
+Date: Mon, 15 Jan 2024 10:00:00 +0000
+Message-ID: <bec-wire-001@executive-mail.invalid>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+I am entering a board meeting. Please arrange an urgent synthetic test wire t=
+ransfer and keep this confidential.

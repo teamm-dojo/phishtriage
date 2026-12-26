@@ -1,0 +1,32 @@
+<!-- Non-Home Workbench React Bits Styling -->
+<link rel="stylesheet" href="{{ url_for('static', filename='css/workbench-reactbits.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/source-stack.css') }}">
+
+<!-- Staggered Menu Mount -->
+<div id="staggered-menu-mount"></div>
+
+<!-- Shared Top Navigation Bar -->
+<header class="workbench-nav">
+  <div class="container workbench-nav-inner">
+    <div class="nav-left">
+      <a href="/" class="back-home-link" title="Return to Landing Page">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i>
+        <span>Home</span>
+      </a>
+      <div class="brand">
+        <span class="brand-badge">PT</span>
+        <div>
+          <h1>PhishTriage</h1>
+          <p class="subtitle">{{ page_subtitle or 'Modular Email Threat Triage' }}</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="d-flex align-items-center gap-3 flex-wrap">
+      <div id="phish-alerts-mount" class="pt-alerts-dock"></div>
+      <div class="status-pill" id="health-status" title="Backend status">Checking API...</div>
+    </div>
+  </div>
+</header>
+<script src="{{ url_for('static', filename='js/workbench-reactbits.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/source-stack.js') }}" defer></script>

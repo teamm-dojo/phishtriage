@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}PhishTriage — URL Analysis (Module 06){% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/staggered-menu.css') }}">
+{% endblock %}
+
+{% block content %}
+{% set active_page = 'urls' %}
+{% set page_subtitle = 'Module 06 · Offline URL Extraction, Defanging & Deception' %}
+{% include "_nav.html" %}
+
+<main class="container mb-5">
+  <section class="workbench-card">
+    <div class="card-header">
+      <h2>Analyze Email or Direct URLs (<code>POST /api/urls/analyze</code>)</h2>
+      <button type="button" class="btn btn-secondary btn-sm" id="urls-load-sample-btn">Load Sample Email</button>
+    </div>
+
+    <form id="urls-analyze-form">
+      <div class="case-toolbar">
+        <input type="file" id="urls-file-input" class="form-control-pt" accept=".eml,.txt,message/rfc822" aria-label="Upload EML file" />
+        <input type="text" id="urls-sender-domain" class="form-control-pt form-control-narrow" placeholder="Optional sender domain (direct mode)" />
+      </div>
+      <textarea
+        id="urls-raw-input"
+        rows="7"
+        placeholder="Paste raw RFC 5322 email, HTML snippet, or one URL per line..."
+      ></textarea>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" id="urls-submit-btn">Analyze URLs (Offline)</button>
+        <button type="button" class="btn btn-ghost" id="urls-clear-btn">Clear</button>
+      </div>
+    </form>
+
+    <div id="urls-error-banner" class="alert alert-error hidden" role="alert"></div>
+  </section>
+
+  <!-- Module 06 Results Card -->
+  <section class="workbench-card hidden" id="url-analysis-card">
+    <div class="card-header">
+      <h2>URL Analysis (Defanged &amp; Offline)</h2>
+      <span class="meta-note mono" id="url-mode-badge"></span>
+    </div>
+    <p class="meta-note">
+      Every extracted URL is defanged and inspected statically in memory. Zero outbound requests are ever sent.
+    </p>
+    <div class="summary-grid" id="url-summary-grid" style="margin-top: 12px;"></div>
+    <div id="url-findings-wrap" class="case-subsection hidden">
+      <h3>URL Deception Findings</h3>
+      <div id="url-findings-list" class="badge-list"></div>
+    </div>
+    <div class="table-wrap" style="margin-top: 12px;">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Defanged URL</th>
+            <th>Source / Anchor Text</th>
+            <th>Unwrapped</th>
+            <th>Flags</th>
+            <th>Risk</th>
+          </tr>
+        </thead>
+        <tbody id="urls-table-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Quick Defang & Unwrap Endpoints -->
+  <section class="workbench-card">
+    <div class="card-header">
+      <h2>Defang &amp; Unwrap Utility (<code>POST /api/urls/defang</code> &amp; <code>/api/urls/unwrap</code>)</h2>
+    </div>
+    <div class="case-toolbar">
+      <input type="text" id="util-url-input" class="form-control-pt" placeholder="Paste a single URL or SafeLinks/Proofpoint wrapper to defang/unwrap..." />
+      <button type="button" class="btn btn-secondary btn-sm" id="util-defang-btn">Defang</button>
+      <button type="button" class="btn btn-primary btn-sm" id="util-unwrap-btn">Unwrap &amp; Defang</button>
+    </div>
+    <div id="util-url-output" class="kv-grid hidden" style="margin-top: 12px;"></div>
+  </section>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>document.body.classList.add('workbench-body');</script>
+<script src="{{ url_for('static', filename='js/staggered-menu.js') }}"></script>
+<script src="{{ url_for('static', filename='js/common.js') }}"></script>
+<script src="{{ url_for('static', filename='js/urls.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% block title %}PhishTriage — SOC Escalation &amp; Containment (Module 12){% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/staggered-menu.css') }}">
+{% endblock %}
+
+{% block content %}
+{% set active_page = 'escalation' %}
+{% set page_subtitle = 'Module 12 · SOC Tiers, Containment Playbooks & Safe User Advisories' %}
+{% include "_nav.html" %}
+
+<main class="container mb-5">
+  <!-- Escalation Overview -->
+  <section class="workbench-card" id="escalation-overview-card">
+    <div class="card-header">
+      <h2>SOC Escalation Overview (<code>GET /api/escalation/stats</code>)</h2>
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-secondary btn-sm" id="escalate-all-cases-btn">Generate Plans for Existing Cases</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="escalation-refresh-btn">Refresh</button>
+      </div>
+    </div>
+    <p class="meta-note">
+      Maps Module 11 risk scores and Module 10 IOC intelligence into SOC escalation tiers (Tier 1 Close up to Tier 3 CSIRT), prioritized P1–P3 actions across Email Gateway, Web Proxy, EDR, and IAM, and defanged user advisories.
+    </p>
+    <div class="summary-grid" id="escalation-stats-grid" style="margin-top: 12px;"></div>
+    <div id="escalation-overview-feedback" class="alert hidden" role="status"></div>
+  </section>
+
+  <!-- Generate Escalation Plan Form -->
+  <section class="workbench-card" id="escalation-advise-card">
+    <div class="card-header">
+      <h2>Generate Escalation Playbook (<code>POST /api/escalation/advise</code>)</h2>
+      <button type="button" class="btn btn-secondary btn-sm" id="escalation-load-sample-btn">Load Sample Email</button>
+    </div>
+
+    <form id="escalation-advise-form">
+      <div class="case-toolbar">
+        <input type="file" id="escalation-file-input" class="form-control-pt" aria-label="Upload .eml or .mbox file" />
+        <select id="escalation-sample-select" class="form-control-pt form-control-narrow" aria-label="Select synthetic sample">
+          <option value="">Or select synthetic sample...</option>
+        </select>
+        <input type="number" min="1" id="escalation-case-id-input" class="form-control-pt form-control-narrow" placeholder="Or Case ID (e.g. 1)" aria-label="Existing Case ID" />
+        <label class="d-flex align-items-center gap-2 meta-note" style="white-space: nowrap;">
+          <input type="checkbox" id="escalation-save-case-chk" /> Save as Case
+        </label>
+      </div>
+      <textarea
+        id="escalation-raw-email"
+        rows="7"
+        placeholder="Paste raw RFC 5322 email source to generate SOC tier, P1-P3 containment actions, and defanged user advisory..."
+      ></textarea>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" id="escalation-submit-btn">Generate Playbook</button>
+        <button type="button" class="btn btn-ghost" id="escalation-clear-btn">Clear</button>
+      </div>
+    </form>
+
+    <div id="escalation-error-banner" class="alert alert-error hidden" role="alert"></div>
+  </section>
+
+  <!-- Escalation Playbook Results -->
+  <section class="workbench-card hidden" id="escalation-results-card">
+    <div class="card-header">
+      <h2>SOC Escalation Playbook</h2>
+      <span class="badge badge-muted" id="escalation-tier-badge">Tier 1 · Close</span>
+    </div>
+    <p class="meta-note mono" id="escalation-result-meta"></p>
+    <div class="summary-grid" id="escalation-result-kpis" style="margin-top: 12px;"></div>
+
+    <div class="case-subsection">
+      <h3>Escalation Rationale</h3>
+      <div id="escalation-reasons-list" class="badge-list"></div>
+    </div>
+
+    <div class="case-subsection">
+      <div class="card-header" style="padding: 0 0 8px 0; border: none;">
+        <h3>Prioritized Action Items (P1–P3)</h3>
+        <div class="d-flex gap-2">
+          <select id="action-priority-filter" class="form-control-pt form-control-narrow" aria-label="Filter actions by priority">
+            <option value="">All Priorities</option>
+            <option value="P1">P1 (Immediate)</option>
+            <option value="P2">P2 (Scoped)</option>
+            <option value="P3">P3 (Advisory / Close)</option>
+          </select>
+          <select id="action-plane-filter" class="form-control-pt form-control-narrow" aria-label="Filter actions by control plane">
+            <option value="">All Control Planes</option>
+            <option value="gateway">Email Gateway</option>
+            <option value="proxy">Web Proxy / DNS</option>
+            <option value="edr">EDR / Endpoint</option>
+            <option value="iam">IAM / Identity</option>
+            <option value="soc">SOC Operations</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Priority</th>
+              <th>Control Plane</th>
+              <th>Action</th>
+              <th>Defanged Target IOCs</th>
+              <th>Instruction</th>
+            </tr>
+          </thead>
+          <tbody id="escalation-actions-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="case-subsection">
+      <h3>IOC-Specific Containment Targets (All Defanged)</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Priority</th>
+              <th>Type</th>
+              <th>Defanged Indicator</th>
+              <th>Control Plane</th>
+              <th>Recommended Action</th>
+            </tr>
+          </thead>
+          <tbody id="escalation-targets-body"></tbody>
+        </table>
+      </div>
+      <div id="escalation-excluded-box" class="badge-list" style="margin-top: 10px;"></div>
+    </div>
+
+    <div class="case-subsection">
+      <div class="card-header" style="padding: 0 0 8px 0; border: none;">
+        <h3>Safe End-User Advisory Draft</h3>
+        <button type="button" class="btn btn-secondary btn-sm" id="copy-advisory-btn">Copy Advisory Draft</button>
+      </div>
+      <p class="meta-note" id="advisory-meta"></p>
+      <div class="kv-grid" id="advisory-fields" style="margin-bottom: 10px;"></div>
+      <pre class="code-box" id="advisory-body-pre"></pre>
+    </div>
+  </section>
+
+  <!-- Escalation Queue -->
+  <section class="workbench-card" id="escalation-queue-card">
+    <div class="card-header">
+      <h2>SOC Escalation Queue</h2>
+      <a href="/cases" class="btn btn-secondary btn-sm">Open Case Management</a>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Case Ref</th>
+            <th>Subject</th>
+            <th>SOC Tier</th>
+            <th>Risk Score</th>
+            <th>P1 Actions</th>
+            <th>Targets</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="escalation-queue-body">
+          <tr><td colspan="7" class="meta-note">No escalation plans generated yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>document.body.classList.add('workbench-body');</script>
+<script src="{{ url_for('static', filename='js/staggered-menu.js') }}"></script>
+<script src="{{ url_for('static', filename='js/common.js') }}"></script>
+<script src="{{ url_for('static', filename='js/escalation.js') }}"></script>
+{% endblock %}

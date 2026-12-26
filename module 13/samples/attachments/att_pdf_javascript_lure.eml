@@ -1,0 +1,29 @@
+Return-Path: <statements@pdf-lure.invalid>
+Received: from smtp.pdf-lure.invalid ([203.0.113.135]) by
+ mx.northwind.example with ESMTP id attp1; Tue, 15 Jan 2024 15:20:00 +0000
+From: Statements <statements@pdf-lure.invalid>
+To: user@northwind.example
+Subject: Quarterly Statement PDF (Active Tokens Fixture)
+Date: Mon, 15 Jan 2024 15:20:00 +0000
+Message-ID: <att-pdfjs-007@pdf-lure.invalid>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============3344556677889900112=="
+
+--===============3344556677889900112==
+Content-Type: text/plain; charset="utf-8"
+
+Synthetic inert PDF fixture containing /OpenAction and /JavaScript tokens for static inspection.
+
+--===============3344556677889900112==
+Content-Type: application/pdf
+Content-Transfer-Encoding: 7bit
+Content-Disposition: attachment; filename="statement_q4.pdf"
+MIME-Version: 1.0
+
+%PDF-1.7
+1 0 obj
+<< /Type /Catalog /OpenAction << /S /JavaScript /JS (app.alert('synthetic')) >> >>
+endobj
+%%EOF
+
+--===============3344556677889900112==--

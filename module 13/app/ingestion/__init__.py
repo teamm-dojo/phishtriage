@@ -1,0 +1,81 @@
+"""Unified email ingestion and synthetic sample library package (Module 04)."""
+
+from app.ingestion.eml_reader import read_eml_bytes
+from app.ingestion.exceptions import (
+    IngestionError,
+    MailboxReadError,
+    PayloadTooLargeError,
+    SampleLibraryError,
+    SampleNotFoundError,
+    UnsupportedMediaError,
+    ValidationError,
+)
+from app.ingestion.mbox_reader import MboxEntry, open_mbox_entries
+from app.ingestion.models import (
+    ARCHIVE_EXTENSIONS,
+    DEFAULT_MAX_FILENAME_LENGTH,
+    DEFAULT_MAX_MBOX_MESSAGES,
+    DEFAULT_MAX_MESSAGE_MB,
+    DEFAULT_MAX_UPLOAD_MB,
+    DuplicateInfo,
+    EML_EXTENSIONS,
+    IngestedMessageResult,
+    IngestionBatchResult,
+    IngestionLimits,
+    MBOX_EXTENSIONS,
+    SAMPLE_CATEGORIES,
+    SOURCE_EML_FILE,
+    SOURCE_MBOX_FILE,
+    SOURCE_RAW_EMAIL,
+    SOURCE_SYNTHETIC_SAMPLE,
+    SUPPORTED_SOURCES,
+    SampleDescriptor,
+)
+from app.ingestion.sample_library import SampleLibrary, default_samples_dir
+from app.ingestion.service import IngestionService
+from app.ingestion.validators import (
+    resolve_safe_child_path,
+    sanitize_display_filename,
+    validate_raw_size,
+    validate_sample_id,
+    validate_upload_filename,
+)
+
+__all__ = [
+    "ARCHIVE_EXTENSIONS",
+    "DEFAULT_MAX_FILENAME_LENGTH",
+    "DEFAULT_MAX_MBOX_MESSAGES",
+    "DEFAULT_MAX_MESSAGE_MB",
+    "DEFAULT_MAX_UPLOAD_MB",
+    "DuplicateInfo",
+    "EML_EXTENSIONS",
+    "IngestedMessageResult",
+    "IngestionBatchResult",
+    "IngestionError",
+    "IngestionLimits",
+    "IngestionService",
+    "MBOX_EXTENSIONS",
+    "MailboxReadError",
+    "MboxEntry",
+    "PayloadTooLargeError",
+    "SAMPLE_CATEGORIES",
+    "SOURCE_EML_FILE",
+    "SOURCE_MBOX_FILE",
+    "SOURCE_RAW_EMAIL",
+    "SOURCE_SYNTHETIC_SAMPLE",
+    "SUPPORTED_SOURCES",
+    "SampleDescriptor",
+    "SampleLibrary",
+    "SampleLibraryError",
+    "SampleNotFoundError",
+    "UnsupportedMediaError",
+    "ValidationError",
+    "default_samples_dir",
+    "open_mbox_entries",
+    "read_eml_bytes",
+    "resolve_safe_child_path",
+    "sanitize_display_filename",
+    "validate_raw_size",
+    "validate_sample_id",
+    "validate_upload_filename",
+]

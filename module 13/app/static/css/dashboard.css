@@ -1,0 +1,196 @@
+/* Module 13 — Multi-Panel Analyst Dashboard & Reports Styles
+ * Scoped strictly to body.workbench-body (non-home pages only).
+ */
+
+.dashboard-container {
+    max-width: 1380px;
+}
+
+.dashboard-kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.dashboard-kpi-card {
+    background: var(--wb-surface-inset, #080e1c);
+    border: 1px solid var(--wb-border, rgba(148, 163, 184, 0.16));
+    border-radius: var(--wb-radius-inner, 10px);
+    padding: 12px 14px;
+    font-variant-numeric: tabular-nums;
+}
+
+.dashboard-layout {
+    display: grid;
+    grid-template-columns: minmax(320px, 385px) minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+}
+
+@media (max-width: 980px) {
+    .dashboard-layout {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Concentric segmented control track (outer 12px - 4px inset = 8px inner radius) */
+.wb-segment-track {
+    --seg-outer: 12px;
+    --seg-inset: 4px;
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: var(--seg-inset);
+    border-radius: var(--seg-outer);
+    background: var(--wb-surface-inset, #080e1c);
+    border: 1px solid var(--wb-border, rgba(148, 163, 184, 0.16));
+}
+
+.wb-segment-btn {
+    border: 1px solid transparent;
+    border-radius: max(0px, calc(var(--seg-outer) - var(--seg-inset)));
+    background: transparent;
+    color: var(--wb-muted, #94a3b8);
+    padding: 6px 11px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+    font-variant-numeric: tabular-nums;
+}
+
+.wb-segment-btn:hover {
+    color: var(--wb-text, #f1f5f9);
+    background: rgba(56, 189, 248, 0.08);
+}
+
+.wb-segment-btn.active {
+    background: var(--wb-accent, #38bdf8);
+    color: #06101f;
+    border-color: rgba(125, 211, 252, 0.45);
+}
+
+.rail-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 620px;
+    overflow-y: auto;
+    padding-right: 2px;
+    margin-top: 10px;
+}
+
+.queue-item-card {
+    text-align: left;
+    width: 100%;
+    background: var(--wb-surface-inset, #080e1c);
+    border: 1px solid var(--wb-border, rgba(148, 163, 184, 0.16));
+    border-radius: 10px;
+    padding: 10px 12px;
+    color: var(--wb-text, #f1f5f9);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.queue-item-card:hover {
+    border-color: rgba(56, 189, 248, 0.4);
+    background: rgba(15, 25, 48, 0.9);
+}
+
+.queue-item-card.selected {
+    border-color: var(--wb-accent, #38bdf8);
+    background: rgba(14, 116, 144, 0.16);
+    box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.25);
+}
+
+.queue-item-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+
+.queue-item-subject {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #f8fafc;
+    margin-bottom: 4px;
+    word-break: break-word;
+}
+
+.queue-item-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    font-size: 0.76rem;
+    color: var(--wb-muted, #94a3b8);
+}
+
+.domain-tabs-wrap {
+    margin: 14px 0;
+}
+
+.domain-panels-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+    gap: 14px;
+}
+
+.domain-panels-grid.single-domain {
+    grid-template-columns: 1fr;
+}
+
+.domain-panel {
+    background: var(--wb-surface-inset, #080e1c);
+    border: 1px solid var(--wb-border, rgba(148, 163, 184, 0.16));
+    border-radius: 12px;
+    padding: 14px 16px;
+}
+
+.domain-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--wb-border, rgba(148, 163, 184, 0.14));
+}
+
+.domain-panel-header h3 {
+    margin: 0;
+    font-size: 0.94rem;
+    font-weight: 700;
+    color: #f8fafc;
+}
+
+.export-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.report-preview-box {
+    margin-top: 14px;
+    border: 1px solid var(--wb-border-strong, rgba(56, 189, 248, 0.34));
+    border-radius: 12px;
+    padding: 12px 14px;
+    background: rgba(8, 14, 28, 0.95);
+}
+
+.dashboard-empty-state {
+    padding: 36px 20px;
+    text-align: center;
+    color: var(--wb-muted, #94a3b8);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wb-segment-btn,
+    .queue-item-card {
+        transition: none;
+    }
+}

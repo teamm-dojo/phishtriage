@@ -1,0 +1,73 @@
+"""PhishTriage Module 07 — Static In-Memory Attachment Inspection."""
+
+from app.attachments.deep_inspect import (
+    inspect_html_attachment_in_memory,
+    inspect_macros_in_memory,
+    inspect_pdf_in_memory,
+    inspect_zip_in_memory,
+)
+from app.attachments.inspector import (
+    AttachmentInspector,
+    extract_raw_attachments_from_email,
+    inspect_attachment_bytes,
+    inspect_email_attachments,
+)
+from app.attachments.magic import (
+    calculate_shannon_entropy,
+    detect_magic_type,
+    extract_extension_info,
+    is_declared_mime_mismatch,
+    is_magic_mismatch,
+)
+from app.attachments.models import (
+    ARCHIVE_EXTENSIONS,
+    BENIGN_DECOY_EXTENSIONS,
+    DEFAULT_ZIP_MAX_DEPTH,
+    DEFAULT_ZIP_MAX_ENTRIES,
+    DEFAULT_ZIP_MAX_RATIO,
+    DEFAULT_ZIP_MAX_UNCOMPRESSED_BYTES,
+    EXECUTABLE_EXTENSIONS,
+    MACRO_ENABLED_EXTENSIONS,
+    RISKY_EXTENSIONS,
+    AttachmentFindingSignal,
+    AttachmentInspectionResult,
+    HtmlAttachmentReport,
+    InspectedAttachment,
+    MacroInspectionReport,
+    PdfInspectionReport,
+    ZipBombGuardReport,
+    ZipEntrySummary,
+)
+
+__all__ = [
+    "ARCHIVE_EXTENSIONS",
+    "AttachmentFindingSignal",
+    "AttachmentInspectionResult",
+    "AttachmentInspector",
+    "BENIGN_DECOY_EXTENSIONS",
+    "DEFAULT_ZIP_MAX_DEPTH",
+    "DEFAULT_ZIP_MAX_ENTRIES",
+    "DEFAULT_ZIP_MAX_RATIO",
+    "DEFAULT_ZIP_MAX_UNCOMPRESSED_BYTES",
+    "EXECUTABLE_EXTENSIONS",
+    "HtmlAttachmentReport",
+    "InspectedAttachment",
+    "MACRO_ENABLED_EXTENSIONS",
+    "MacroInspectionReport",
+    "PdfInspectionReport",
+    "RISKY_EXTENSIONS",
+    "ZipBombGuardReport",
+    "ZipEntrySummary",
+    "calculate_shannon_entropy",
+    "detect_magic_type",
+    "extract_extension_info",
+    "extract_raw_attachments_from_email",
+    "inspect_attachment_bytes",
+    "inspect_email_attachments",
+    "inspect_html_attachment_in_memory",
+    "inspect_macros_in_memory",
+    "inspect_pdf_in_memory",
+    "inspect_zip_in_memory",
+    "is_declared_mime_mismatch",
+    "is_magic_mismatch",
+]
