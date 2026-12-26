@@ -1,0 +1,27 @@
+Return-Path: <noreply@promo-host.invalid>
+Received: from smtp.promo-host.invalid ([203.0.113.105]) by
+ mx.northwind.example with ESMTP id url2; Tue, 15 Jan 2024 14:20:00 +0000
+From: Billing Desk <billing@northwind.example>
+To: finance@northwind.example
+Subject: Action Required: Invoice Settlement Portal
+Date: Mon, 15 Jan 2024 14:20:00 +0000
+Message-ID: <url-punycode-002@northwind.example>
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="===============1122334455667788990=="
+
+--===============1122334455667788990==
+Content-Type: text/plain; charset="utf-8"
+
+Verify billing at https://xn--nrthwind-90a.invalid/login/confirm
+Or via https://northwind.example@evil-collector.invalid/oauth
+
+--===============1122334455667788990==
+Content-Type: text/html; charset="utf-8"
+
+<html><body>
+<p><a href="https://xn--nrthwind-90a.invalid/login/confirm">Review Billing</a></p>
+<form action="https://northwind.example@evil-collector.invalid/oauth"><button>Submit</button></form>
+</body></html>
+
+--===============1122334455667788990==--

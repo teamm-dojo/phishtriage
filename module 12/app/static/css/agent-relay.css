@@ -1,0 +1,223 @@
+/* AgentRelay — Vanilla Port of React Bits AgentRelay Component
+ * Scoped for PhishTriage non-home workbench module routing.
+ */
+
+.workbench-top-grid {
+    display: grid;
+    grid-template-columns: minmax(340px, 416px) minmax(0, 1fr);
+    gap: 20px;
+    align-items: stretch;
+    margin-bottom: 20px;
+}
+
+.workbench-top-grid > .workbench-card {
+    margin-bottom: 0;
+}
+
+@media (max-width: 980px) {
+    .workbench-top-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.agent-relay-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.agent-relay-mount {
+    display: flex;
+    justify-content: center;
+    padding: 4px 0;
+}
+
+.agent-relay {
+    --ar-fg: #e2e8f0;
+    --ar-muted: #94a3b8;
+    --ar-surface: rgba(8, 14, 28, 0.88);
+    --ar-surface-hover: rgba(18, 29, 51, 0.95);
+    --ar-border: rgba(148, 163, 184, 0.16);
+    --ar-tint: #38bdf8;
+
+    display: flex;
+    align-items: center;
+    color: var(--ar-fg);
+    max-width: 100%;
+    user-select: none;
+}
+
+.agent-relay__source {
+    flex: 0 0 auto;
+    width: 68px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 6px;
+    border-radius: 12px;
+    background: var(--ar-surface);
+    border: 1px solid var(--ar-border);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    color: var(--ar-tint);
+    transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.agent-relay__source svg {
+    display: block;
+    transform-origin: center;
+}
+
+.agent-relay__label {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--ar-muted);
+    text-align: center;
+}
+
+.agent-relay__wires {
+    flex: 0 0 88px;
+    width: 88px;
+    display: block;
+    overflow: visible;
+    color: var(--ar-fg);
+}
+
+.agent-relay__list {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.agent-relay__option {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid var(--ar-border);
+    background: var(--ar-surface);
+    color: var(--ar-fg);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease;
+}
+
+.agent-relay__option:hover:not(:disabled) {
+    background: var(--ar-surface-hover);
+    border-color: color-mix(in srgb, var(--ar-tint) 55%, transparent);
+    transform: translateX(2px);
+}
+
+.agent-relay__option[aria-checked="true"] {
+    background: linear-gradient(
+        135deg,
+        color-mix(in srgb, var(--ar-tint) 16%, rgba(8, 14, 28, 0.94)),
+        rgba(8, 14, 28, 0.96)
+    );
+    border-color: color-mix(in srgb, var(--ar-tint) 70%, transparent);
+    box-shadow: 0 6px 18px -8px color-mix(in srgb, var(--ar-tint) 65%, transparent);
+}
+
+.agent-relay__option:focus-visible {
+    outline: 2px solid var(--ar-tint);
+    outline-offset: 2px;
+}
+
+.agent-relay__option:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.agent-relay__mark {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    background: color-mix(in srgb, var(--ar-tint) 14%, transparent);
+    color: var(--ar-tint);
+}
+
+.agent-relay__text {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    font-size: 0.84rem;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.agent-relay__task {
+    font-size: 0.69rem;
+    font-weight: 500;
+    color: var(--ar-muted);
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.agent-relay__indicator {
+    flex: 0 0 auto;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    border: 1.5px solid var(--ar-muted);
+    opacity: 0.45;
+    transition: background-color 0.16s ease, border-color 0.16s ease, opacity 0.16s ease, box-shadow 0.16s ease;
+}
+
+.agent-relay__option[aria-checked="true"] .agent-relay__indicator {
+    background: var(--ar-tint);
+    border-color: var(--ar-tint);
+    opacity: 1;
+    box-shadow: 0 0 8px var(--ar-tint);
+}
+
+.agent-relay-footer {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(148, 163, 184, 0.12);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+@media (max-width: 460px) {
+    .agent-relay__source {
+        width: 52px;
+        padding: 8px 4px;
+    }
+
+    .agent-relay__wires {
+        flex-basis: 44px;
+        width: 44px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .agent-relay__option,
+    .agent-relay__source,
+    .agent-relay__indicator {
+        transition: none;
+    }
+
+    .agent-relay__option:hover:not(:disabled) {
+        transform: none;
+    }
+}

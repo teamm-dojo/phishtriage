@@ -1,0 +1,48 @@
+rules:
+  - id: YARA_001
+    name: Suspicious email-content YARA signature match
+    description: Detects one or more native YARA rule matches against email headers, plain-text body, HTML body, or raw email bytes.
+    category: yara
+    source_modules:
+      - 8
+    severity: MEDIUM
+    weight: 14
+    enabled: true
+    conditions:
+      all:
+        - field: yara.has_email_content_match
+          operator: eq
+          value: true
+    evidence:
+      - yara.backend
+      - yara.status
+      - yara.matched_rule_ids
+      - yara.matched_severities
+    explanation: The native YARA detection engine matched one or more bundled signatures in email content. A single signature match is an investigative lead and does not independently prove phishing or malice.
+    version: "1.0"
+    mitre_attack:
+      - T1566
+
+  - id: YARA_002
+    name: Suspicious attachment YARA signature match
+    description: Detects one or more native YARA rule matches against decoded in-memory attachment bytes.
+    category: yara
+    source_modules:
+      - 8
+    severity: MEDIUM
+    weight: 16
+    enabled: true
+    conditions:
+      all:
+        - field: yara.has_attachment_match
+          operator: eq
+          value: true
+    evidence:
+      - yara.backend
+      - yara.status
+      - yara.matched_rule_ids
+      - yara.matched_severities
+    explanation: The native YARA detection engine matched one or more bundled signatures in an attachment payload. A YARA match alone does not prove malware and should be corroborated with Module 07 structural inspection.
+    version: "1.0"
+    mitre_attack:
+      - T1566.001

@@ -1,0 +1,27 @@
+Return-Path: <ops@northwind.example>
+Received: from relay.northwind.example ([192.0.2.12]) by mx.northwind.example
+ with ESMTPS id b2; Tue, 15 Jan 2024 11:00:00 +0000
+From: Operations Team <ops@northwind.example>
+To: All Staff <staff@northwind.example>
+Subject: Monthly Maintenance Schedule
+Date: Mon, 15 Jan 2024 10:00:00 +0000
+Message-ID: <benign-mp-002@northwind.example>
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="===============0388788973621318494=="
+
+--===============0388788973621318494==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Scheduled maintenance will occur Saturday 02:00-04:00 UTC.
+
+--===============0388788973621318494==
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><body><h3>Maintenance Window</h3><p>Saturday <strong>02:00-04:00 UTC</s=
+trong>.</p></body></html>
+
+--===============0388788973621318494==--

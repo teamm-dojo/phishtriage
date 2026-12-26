@@ -1,0 +1,27 @@
+Return-Path: <billing@vendor.example>
+Received: from mail.vendor.example ([192.0.2.30]) by mx.northwind.example with
+ ESMTPS id a2; Tue, 15 Jan 2024 14:10:00 +0000
+From: Billing <billing@vendor.example>
+To: ap@northwind.example
+Subject: Invoice #10042 Attached
+Date: Mon, 15 Jan 2024 10:00:00 +0000
+Message-ID: <att-pdf-002@vendor.example>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============6745468016732126502=="
+
+--===============6745468016732126502==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Please see the attached invoice fixture.
+
+--===============6745468016732126502==
+Content-Type: application/pdf
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="invoice_10042.pdf"
+MIME-Version: 1.0
+
+JVBERi0xLjQKJSBJbmVydCBzeW50aGV0aWMgaW52b2ljZSBmaXh0dXJlIGZvciBoYXNoaW5nIHRl
+c3RzLgolJUVPRgo=
+
+--===============6745468016732126502==--

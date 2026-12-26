@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}PhishTriage — Attachment Inspection (Module 07){% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/staggered-menu.css') }}">
+{% endblock %}
+
+{% block content %}
+{% set active_page = 'attachments' %}
+{% set page_subtitle = 'Module 07 · Static In-Memory Attachment Inspection (Zero Execution)' %}
+{% include "_nav.html" %}
+
+<main class="container mb-5">
+  <section class="workbench-card">
+    <div class="card-header">
+      <h2>Inspect Attachments in Memory (<code>POST /api/attachments/inspect</code>)</h2>
+      <button type="button" class="btn btn-secondary btn-sm" id="att-load-sample-btn">Load Sample Email</button>
+    </div>
+
+    <form id="att-inspect-form">
+      <div class="case-toolbar">
+        <input type="file" id="att-file-input" class="form-control-pt" aria-label="Upload .eml or attachment file" />
+        <select id="att-input-type" class="form-control-pt form-control-narrow" aria-label="Upload input mode">
+          <option value="auto" selected>Auto-detect (.eml vs attachment)</option>
+          <option value="email">Treat file as .eml email</option>
+          <option value="attachment">Treat file as standalone attachment</option>
+        </select>
+      </div>
+      <textarea
+        id="att-raw-email"
+        rows="7"
+        placeholder="Or paste raw RFC 5322 email source containing MIME attachments..."
+      ></textarea>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" id="att-submit-btn">Inspect in Memory</button>
+        <button type="button" class="btn btn-ghost" id="att-clear-btn">Clear</button>
+      </div>
+    </form>
+
+    <div id="att-error-banner" class="alert alert-error hidden" role="alert"></div>
+  </section>
+
+  <!-- Module 07 Results Card -->
+  <section class="workbench-card hidden" id="att-results-card">
+    <div class="card-header">
+      <h2>Static Attachment Inspection Results</h2>
+      <span class="meta-note mono" id="att-guardrails-badge"></span>
+    </div>
+    <p class="meta-note">
+      Attachments are inspected strictly in memory via magic bytes, ZIP bomb guards, macro/DDE checks, PDF tokens, and HTML/SVG scanning. Nothing is executed or written to disk.
+    </p>
+    <div class="summary-grid" id="att-summary-grid" style="margin-top: 12px;"></div>
+    <div id="att-findings-wrap" class="case-subsection hidden">
+      <h3>Attachment Security Findings</h3>
+      <div id="att-findings-list" class="badge-list"></div>
+    </div>
+    <div class="table-wrap" style="margin-top: 12px;">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Filename</th>
+            <th>Declared MIME / Ext</th>
+            <th>Detected Magic</th>
+            <th>Entropy &amp; Size</th>
+            <th>Deep Checks (ZIP / Macro / PDF / HTML)</th>
+            <th>Flags</th>
+            <th>Risk</th>
+          </tr>
+        </thead>
+        <tbody id="att-table-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Quick Magic Check Utility -->
+  <section class="workbench-card">
+    <div class="card-header">
+      <h2>Quick Magic-Byte vs Extension Check (<code>POST /api/attachments/magic-check</code>)</h2>
+    </div>
+    <div class="case-toolbar">
+      <input type="file" id="magic-file-input" class="form-control-pt" aria-label="Select file for magic check" />
+      <input type="text" id="magic-filename-override" class="form-control-pt form-control-narrow" placeholder="Optional filename override" />
+      <button type="button" class="btn btn-primary btn-sm" id="magic-check-btn">Run Magic Check</button>
+    </div>
+    <div id="magic-check-output" class="kv-grid hidden" style="margin-top: 12px;"></div>
+  </section>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>document.body.classList.add('workbench-body');</script>
+<script src="{{ url_for('static', filename='js/staggered-menu.js') }}"></script>
+<script src="{{ url_for('static', filename='js/common.js') }}"></script>
+<script src="{{ url_for('static', filename='js/attachments.js') }}"></script>
+{% endblock %}

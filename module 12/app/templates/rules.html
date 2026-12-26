@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% block title %}PhishTriage — Explainable Detection Rule Engine (Module 09){% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/staggered-menu.css') }}">
+{% endblock %}
+
+{% block content %}
+{% set active_page = 'rules' %}
+{% set page_subtitle = 'Module 09 · Explainable YAML Detection Rule Engine (Offline)' %}
+{% include "_nav.html" %}
+
+<main class="container mb-5">
+  <!-- Rule Engine Status & Catalog Overview -->
+  <section class="workbench-card" id="rules-status-card">
+    <div class="card-header">
+      <h2>Rule Engine Status (<code>GET /api/rules</code>)</h2>
+      <span class="badge badge-muted" id="rules-catalog-badge">Loading...</span>
+    </div>
+    <p class="meta-note">
+      Declarative YAML detection rules correlate evidence from Modules 02 (Headers), 05 (Authentication), 06 (URLs), 07 (Attachments), and 08 (Native YARA). No final risk score or threat class is assigned here (reserved for Module 11).
+    </p>
+    <div class="summary-grid" id="rules-engine-stats" style="margin-top: 12px;"></div>
+    <div id="rules-inventory-error" class="alert alert-error hidden" role="alert"></div>
+  </section>
+
+  <!-- Evaluate Form -->
+  <section class="workbench-card">
+    <div class="card-header">
+      <h2>Evaluate Email Against YAML Rules (<code>POST /api/rules/evaluate</code>)</h2>
+      <button type="button" class="btn btn-secondary btn-sm" id="rules-load-sample-btn">Load Sample Email</button>
+    </div>
+
+    <form id="rules-eval-form">
+      <div class="case-toolbar">
+        <input type="file" id="rules-file-input" class="form-control-pt" aria-label="Upload .eml or .mbox file" />
+        <select id="rules-sample-select" class="form-control-pt form-control-narrow" aria-label="Select synthetic sample">
+          <option value="">Or select synthetic sample...</option>
+        </select>
+        <label class="d-flex align-items-center gap-2 meta-note" style="white-space: nowrap;">
+          <input type="checkbox" id="rules-save-case-chk" /> Save as Case
+        </label>
+      </div>
+      <textarea
+        id="rules-raw-email"
+        rows="7"
+        placeholder="Paste raw RFC 5322 email source to evaluate all enabled YAML detection rules offline..."
+      ></textarea>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" id="rules-submit-btn">Evaluate Rules</button>
+        <button type="button" class="btn btn-ghost" id="rules-clear-btn">Clear</button>
+      </div>
+    </form>
+
+    <div id="rules-error-banner" class="alert alert-error hidden" role="alert"></div>
+  </section>
+
+  <!-- Evaluation Results Card -->
+  <section class="workbench-card hidden" id="rules-results-card">
+    <div class="card-header">
+      <h2>Rule Evaluation Report</h2>
+      <span class="badge badge-muted" id="rules-result-mode-badge">offline</span>
+    </div>
+    <p class="meta-note mono" id="rules-result-meta"></p>
+    <div class="summary-grid" id="rules-summary-grid" style="margin-top: 12px;"></div>
+
+    <div class="case-subsection">
+      <h3>Severity Breakdown &amp; Analyzer Availability</h3>
+      <div id="rules-severity-badges" class="badge-list" style="margin-bottom: 8px;"></div>
+      <div id="rules-analyzer-badges" class="badge-list"></div>
+    </div>
+
+    <div id="rules-warnings-box" class="alert alert-error hidden" role="status"></div>
+
+    <div class="case-subsection">
+      <div class="card-header" style="padding: 0 0 8px 0; border: none;">
+        <h3>Matched Findings (Explainable)</h3>
+        <div class="d-flex gap-2">
+          <select id="findings-severity-filter" class="form-control-pt form-control-narrow" aria-label="Filter findings by severity">
+            <option value="">All Severities</option>
+            <option value="CRITICAL">CRITICAL</option>
+            <option value="HIGH">HIGH</option>
+            <option value="MEDIUM">MEDIUM</option>
+            <option value="LOW">LOW</option>
+            <option value="INFO">INFO</option>
+          </select>
+          <select id="findings-category-filter" class="form-control-pt form-control-narrow" aria-label="Filter findings by category">
+            <option value="">All Categories</option>
+            <option value="headers">headers</option>
+            <option value="authentication">authentication</option>
+            <option value="urls">urls</option>
+            <option value="attachments">attachments</option>
+            <option value="yara">yara</option>
+            <option value="composite">composite</option>
+          </select>
+        </div>
+      </div>
+      <div id="rules-findings-container"></div>
+    </div>
+
+    <div class="case-subsection">
+      <h3>Skipped, Indeterminate &amp; Errored Rules</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Rule ID</th>
+              <th>Category</th>
+              <th>State</th>
+              <th>Reason / Missing Fields</th>
+            </tr>
+          </thead>
+          <tbody id="rules-nonmatch-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Rule Inventory Catalog -->
+  <section class="workbench-card">
+    <div class="card-header">
+      <h2>Bundled YAML Rule Catalog (Read-Only)</h2>
+      <div class="d-flex gap-2 flex-wrap">
+        <select id="catalog-severity-filter" class="form-control-pt form-control-narrow" aria-label="Filter catalog by severity">
+          <option value="">All Severities</option>
+          <option value="CRITICAL">CRITICAL</option>
+          <option value="HIGH">HIGH</option>
+          <option value="MEDIUM">MEDIUM</option>
+          <option value="LOW">LOW</option>
+          <option value="INFO">INFO</option>
+        </select>
+        <select id="catalog-category-filter" class="form-control-pt form-control-narrow" aria-label="Filter catalog by category">
+          <option value="">All Categories</option>
+          <option value="headers">headers</option>
+          <option value="authentication">authentication</option>
+          <option value="urls">urls</option>
+          <option value="attachments">attachments</option>
+          <option value="yara">yara</option>
+          <option value="composite">composite</option>
+        </select>
+        <button type="button" class="btn btn-secondary btn-sm" id="rules-refresh-btn">Refresh</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Rule ID</th>
+            <th>Name</th>
+            <th>Category</th>
+            <th>Modules</th>
+            <th>Severity</th>
+            <th>Weight</th>
+            <th>Status</th>
+            <th>Version</th>
+          </tr>
+        </thead>
+        <tbody id="rules-catalog-body">
+          <tr><td colspan="8" class="meta-note">Loading YAML rule catalog...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>document.body.classList.add('workbench-body');</script>
+<script src="{{ url_for('static', filename='js/staggered-menu.js') }}"></script>
+<script src="{{ url_for('static', filename='js/common.js') }}"></script>
+<script src="{{ url_for('static', filename='js/rules.js') }}"></script>
+{% endblock %}
